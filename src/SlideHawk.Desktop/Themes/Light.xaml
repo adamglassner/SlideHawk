@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light palette (Hawkline, SlideHawk ember). Every key here must also exist in Dark.xaml. -->
+    <SolidColorBrush x:Key="Brush.Bg" Color="#F7F3F1" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="#F3EBE7" />
+    <SolidColorBrush x:Key="Brush.Border" Color="#EADDD7" />
+    <SolidColorBrush x:Key="Brush.Skeleton" Color="#EFE4DF" />
+    <SolidColorBrush x:Key="Brush.Track" Color="#F0E6E1" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#24150F" />
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#6E5A52" />
+    <SolidColorBrush x:Key="Brush.HoverOverlay" Color="#10000000" />
+    <SolidColorBrush x:Key="Brush.Sidebar" Color="#22140F" />
+    <SolidColorBrush x:Key="Brush.SidebarText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.SidebarMuted" Color="#CDB6AC" />
+    <SolidColorBrush x:Key="Brush.SidebarHover" Color="#301D16" />
+    <SolidColorBrush x:Key="Brush.SidebarSelected" Color="#3E261D" />
+    <SolidColorBrush x:Key="Brush.SidebarCard" Color="#301D16" />
+    <SolidColorBrush x:Key="Brush.Hero" Color="#22140F" />
+    <SolidColorBrush x:Key="Brush.HeroText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.HeroMuted" Color="#CDB6AC" />
+    <SolidColorBrush x:Key="Brush.Accent" Color="#C8471F" />
+    <SolidColorBrush x:Key="Brush.AccentText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#FBE5DC" />
+    <SolidColorBrush x:Key="Brush.Highlight" Color="#FF9A6B" />
+    <SolidColorBrush x:Key="Brush.Amber" Color="#F2A93B" />
+    <SolidColorBrush x:Key="Brush.BarMuted" Color="#D9C9C2" />
+    <SolidColorBrush x:Key="Brush.Warn" Color="#B86A12" />
+    <SolidColorBrush x:Key="Brush.Danger" Color="#C2410C" />
+    <SolidColorBrush x:Key="Brush.Positive" Color="#1F7A55" />
+    <SolidColorBrush x:Key="Brush.ToastBg" Color="#22140F" />
+    <SolidColorBrush x:Key="Brush.ToastText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Workspace" Color="#ECE5E1" />
+    <SolidColorBrush x:Key="Brush.WorkspaceDots" Color="#DDD2CD" />
+    <SolidColorBrush x:Key="Brush.ThumbBorder" Color="#E2D6D0" />
+    <SolidColorBrush x:Key="Brush.ThumbSelected" Color="#C8471F" />
+    <SolidColorBrush x:Key="Brush.NotesBg" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.GridLine" Color="#F1E9E5" />
+</ResourceDictionary>

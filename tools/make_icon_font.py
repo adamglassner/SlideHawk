@@ -1,0 +1,101 @@
+"""Builds SlideHawk's icon fonts from Microsoft's Fluent UI System Icons (MIT) and writes the matching C# constants.
+
+Each icon gets a private-use code point; the app refers to icons by name through the Ic class (Models/Ic.cs),
+e.g. Text="{x:Static m:Ic.Home}" in XAML or Ic.Home in code.
+
+    python tools/make_icon_font.py <path to fluentui-system-icons/fonts>
+
+Output: src/SlideHawk.Desktop/Assets/Fonts/SlideHawkIcons-{Regular,Filled}.ttf and src/SlideHawk.Desktop/Models/Ic.cs
+"""
+import json, sys
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._c_m_a_p import cmap_format_4
+
+# C# name -> Fluent icon name. Code points are assigned in this order from U+E000, so only ever append.
+ICONS = [
+    ('Home', 'home'), ('Slide', 'slide_text'), ('Slides', 'slide_multiple'), ('SlideAdd', 'slide_add'), ('Layout', 'slide_layout'),
+    ('Play', 'play'), ('PlayCircle', 'play_circle'), ('Pause', 'pause'), ('Stop', 'stop'), ('Presenter', 'presenter'),
+    ('Transition', 'slide_transition'), ('DesignIdeas', 'design_ideas'), ('Sorter', 'slide_grid'), ('Outline', 'text_bullet_list_ltr'), ('NumberList', 'text_number_list_ltr'),
+    ('Record', 'slide_record'), ('Mic', 'mic'), ('Hide', 'slide_hide'), ('SlideSize', 'slide_size'), ('Image', 'image'),
+    ('Images', 'image_multiple'), ('Shapes', 'shapes'), ('TextBox', 'text_t'), ('Font', 'text_font'), ('Bold', 'text_bold'),
+    ('Italic', 'text_italic'), ('Underline', 'text_underline'), ('AlignLeft', 'text_align_left'), ('Brush', 'paint_brush'), ('Color', 'color'),
+    ('Video', 'video'), ('Table', 'table'), ('Chart', 'chart_multiple'), ('Pie', 'data_pie'), ('BarChart', 'data_bar_vertical'),
+    ('Note', 'note'), ('Comment', 'comment'), ('Comments', 'comment_multiple'), ('People', 'people_team'), ('Shared', 'share'),
+    ('FullScreen', 'full_screen_maximize'), ('Timer', 'timer'), ('Pen', 'pen'), ('Ink', 'ink_stroke'), ('Cursor', 'cursor'),
+    ('Layer', 'layer'), ('Emoji', 'emoji'), ('Icons', 'icons'), ('Library', 'library'), ('Ruler', 'ruler'),
+    ('Grid', 'grid'), ('Desktop', 'desktop'), ('TextEffects', 'text_effects'), ('Sticker', 'sticker'), ('Filmstrip', 'filmstrip'),
+    ('Speaker', 'speaker_2'), ('Template', 'document_one_page'), ('Settings', 'settings'), ('Sun', 'weather_sunny'), ('Moon', 'weather_moon'),
+    ('Add', 'add'), ('Search', 'search'), ('ChevronDown', 'chevron_down'), ('ChevronRight', 'chevron_right'), ('ChevronLeft', 'chevron_left'),
+    ('More', 'more_horizontal'), ('Star', 'star'), ('Filter', 'filter'), ('Sort', 'arrow_sort'), ('Clock', 'clock'),
+    ('Check', 'checkmark'), ('CheckCircle', 'checkmark_circle'), ('Dismiss', 'dismiss'), ('Folder', 'folder'), ('FolderOpen', 'folder_open'),
+    ('Download', 'arrow_download'), ('Sparkle', 'sparkle'), ('Cloud', 'cloud'), ('Info', 'info'), ('Warning', 'warning'),
+    ('ZoomIn', 'zoom_in'), ('ZoomOut', 'zoom_out'), ('ZoomFit', 'zoom_fit'), ('Undo', 'arrow_undo'), ('Redo', 'arrow_redo'),
+    ('Save', 'save'), ('Print', 'print'), ('Export', 'arrow_export_ltr'), ('Import', 'arrow_import'), ('Delete', 'delete'),
+    ('Copy', 'copy'), ('Clipboard', 'clipboard_paste'), ('Lock', 'lock_closed'), ('Sync', 'arrow_sync'), ('Help', 'question_circle'),
+    ('Mail', 'mail'), ('Pdf', 'document_pdf'), ('Idea', 'lightbulb'), ('History', 'history'), ('Eye', 'eye'),
+    ('ArrowRight', 'arrow_right'), ('ArrowLeft', 'arrow_left'), ('Section', 'tab_desktop'), ('Briefcase', 'briefcase'), ('Calendar', 'calendar_ltr'),
+    ('Pin', 'pin'), ('Wand', 'wand'), ('Translate', 'translate'), ('Accessibility', 'accessibility'), ('Globe', 'globe'),
+]
+CP = {name: 0xE000 + i for i, (name, _) in enumerate(ICONS)}
+
+
+def build(src_dir, style, family, out_dir):
+    names = json.load(open(f'{src_dir}/FluentSystemIcons-{style}.json'))
+    font = TTFont(f'{src_dir}/FluentSystemIcons-{style}.ttf')
+    cmap = font.getBestCmap()
+    chosen = {}
+    for name, fluent in ICONS:
+        for size in (20, 24, 16, 28):
+            key = f'ic_fluent_{fluent}_{size}_{style.lower()}'
+            if key in names:
+                chosen[CP[name]] = cmap[names[key]]
+                break
+        else:
+            sys.exit(f'missing icon: {fluent} ({style})')
+    opts = subset.Options()
+    opts.glyph_names = True
+    opts.notdef_outline = True
+    opts.name_IDs = ['*']
+    opts.layout_features = []
+    sub = subset.Subsetter(opts)
+    sub.populate(glyphs=sorted(set(chosen.values())))
+    sub.subset(font)
+    table = cmap_format_4(4)
+    table.platformID, table.platEncID, table.language = 3, 1, 0
+    table.cmap = chosen
+    font['cmap'].tables = [table]
+    for rec in font['name'].names:
+        if rec.nameID in (1, 4, 16):
+            rec.string = family
+        elif rec.nameID == 6:
+            rec.string = family.replace(' ', '')
+        elif rec.nameID in (2, 17):
+            rec.string = 'Regular'
+    out = f'{out_dir}/SlideHawkIcons-{style}.ttf'
+    font.save(out)
+    print(out, len(chosen), 'icons')
+
+
+def write_constants(path):
+    lines = [
+        '// Generated by tools/make_icon_font.py. Do not edit by hand; add icons there and re-run it.',
+        'namespace SlideHawk.Models;',
+        '',
+        '/// <summary>Icon glyphs in the SlideHawk icon fonts (Fluent UI System Icons). XAML: {x:Static m:Ic.Home}.</summary>',
+        'public static class Ic',
+        '{',
+    ]
+    for name, fluent in ICONS:
+        lines.append(f'    public const string {name} = "\\u{CP[name]:04X}"; // {fluent}')
+    lines.append('}')
+    open(path, 'w', newline='\n').write('\n'.join(lines) + '\n')
+    print(path)
+
+
+if __name__ == '__main__':
+    src = sys.argv[1]
+    out = 'src/SlideHawk.Desktop/Assets/Fonts'
+    build(src, 'Regular', 'SlideHawk Icons', out)
+    build(src, 'Filled', 'SlideHawk Icons Filled', out)
+    write_constants('src/SlideHawk.Desktop/Models/Ic.cs')
