@@ -30,10 +30,10 @@ public sealed class EditorView : UserControl
     private readonly ScrollViewer _thumbScroll;
     private readonly Border _stage = new();
     private readonly Border _notesPane;
-    private readonly TextBlock _notesText = Ui.Wrap("", size: 14, lineHeight: 21);
+    private readonly TextBlock _notesText = Ui.Wrap("", size: 14, lineHeight: 21).Also(t => t.VerticalAlignment = VerticalAlignment.Top);
     private readonly ContentControl _formatHost = new() { Focusable = false };
     private readonly ScrollViewer _formatPane;
-    private readonly StackPanel _toolStrip = new() { Orientation = Orientation.Horizontal };
+    private readonly WrapPanel _toolStrip = new();
     private readonly Dictionary<string, RadioButton> _tabButtons = [];
     private readonly TextBlock _status = Ui.Text("", muted: true, size: 12.5);
     private readonly TextBlock _notesToggleLabel = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -117,20 +117,17 @@ public sealed class EditorView : UserControl
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         actions.Children.Add(Ui.ToolButton("Undo", Ic.Undo, "Undo (Ctrl+Z)"));
         actions.Children.Add(Ui.ToolButton("Redo", Ic.Redo, "Redo (Ctrl+Y)").Also(b => b.Margin = new Thickness(2, 0, 10, 0)));
-        actions.Children.Add(Ui.SoonButton("Comments", Ic.Comment, "Comment").Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
-        actions.Children.Add(Ui.SoonButton("Sharing", Ic.Shared, "Share").Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
+        actions.Children.Add(Ui.SoonButton("Comments", Ic.Comment, null, "GhostButton", "Comments").Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
+        actions.Children.Add(Ui.SoonButton("Sharing", Ic.Shared, null, "GhostButton", "Share").Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
         var fromStart = ActionButton("From beginning", Ic.Play, "GhostButton", "Play from the first slide (F5)", () => MainWindow.Instance?.Present(Deck));
         actions.Children.Add(fromStart.Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
         actions.Children.Add(ActionButton("Present", Ic.PlayCircle, "PrimaryButton", "Play from this slide (Shift+F5)", () => MainWindow.Instance?.Present(Deck, Selected)));
         DockPanel.SetDock(actions, Dock.Right);
         dock.Children.Add(actions);
 
-        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock { Text = Deck.Name, Style = Ui.S("PageTitle"), FontSize = 24 });
-        row.Children.Add(Ui.Pill("PREVIEW").Also(p => { p.Margin = new Thickness(12, 0, 0, 0); p.VerticalAlignment = VerticalAlignment.Center; }));
-        titles.Children.Add(row);
-        titles.Children.Add(Ui.Text($"{Deck.Theme.Name} theme  ·  {Deck.Slides.Count} slides  ·  {Deck.EditedText}  ·  {Deck.Author}", muted: true, size: 12.5).Also(t => t.Margin = new Thickness(0, 3, 0, 0)));
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        titles.Children.Add(new TextBlock { Text = Deck.Name, Style = Ui.S("PageTitle"), FontSize = 24, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = Deck.Name });
+        titles.Children.Add(Ui.Text($"{Deck.Theme.Name} theme  ·  {Deck.Slides.Count} slides  ·  {Deck.EditedText}", muted: true, size: 12.5).Also(t => t.Margin = new Thickness(0, 3, 0, 0)));
         dock.Children.Add(titles);
         return dock;
     }
@@ -159,7 +156,7 @@ public sealed class EditorView : UserControl
             tabs.Children.Add(rb);
         }
         sp.Children.Add(tabs);
-        sp.Children.Add(new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, Content = _toolStrip });
+        sp.Children.Add(_toolStrip);
         card.Child = sp;
         return card;
     }

@@ -53,7 +53,7 @@ public sealed class SorterView : UserControl
 
         var titles = new StackPanel();
         titles.Children.Add(new TextBlock { Text = "Slide Sorter", Style = Ui.S("PageTitle") });
-        titles.Children.Add(new TextBlock { Text = $"{Deck.Name}  ·  {Deck.Slides.Count} slides in {Deck.Sections.Count()} sections  ·  {Deck.Duration}", Style = Ui.S("Muted"), FontSize = 14, Margin = new Thickness(0, 4, 0, 0) });
+        titles.Children.Add(new TextBlock { Text = $"{Deck.Name}  ·  {Deck.Slides.Count} slides in {Deck.Sections.Count()} sections", Style = Ui.S("Muted"), FontSize = 14, Margin = new Thickness(0, 4, 0, 0) });
         dock.Children.Add(titles);
         return dock;
     }

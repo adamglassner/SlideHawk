@@ -61,7 +61,7 @@ public sealed class HomeView : UserControl
         title.SetResourceReference(TextBlock.ForegroundProperty, "Brush.HeroText");
         text.Children.Add(title);
         text.Children.Add(Ui.Text($"{DateTime.Now:dddd, MMMM d}", size: 14, brushKey: "Brush.HeroMuted").Also(t => t.Margin = new Thickness(0, 6, 0, 0)));
-        text.Children.Add(Ui.Text($"{SampleDecks.All.Length} sample presentations · {SampleDecks.SlideCount} slides · {SampleDecks.Themes.Length} themes", size: 13, brushKey: "Brush.HeroMuted").Also(t => t.Margin = new Thickness(0, 3, 0, 0)));
+        text.Children.Add(Ui.Text($"{SampleDecks.All.Length} sample decks · {SampleDecks.SlideCount} slides", size: 13, brushKey: "Brush.HeroMuted").Also(t => t.Margin = new Thickness(0, 3, 0, 0)));
         dock.Children.Add(text);
         hero.Child = dock;
         return hero;
@@ -106,8 +106,7 @@ public sealed class HomeView : UserControl
         {
             Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = SlideRenderer.B(d.Theme.Accent), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
         }.Also(b => DockPanel.SetDock(b, Dock.Left)));
-        top.Children.Add(Ui.Text(d.EditedText, muted: true, size: 11.5).Also(t => DockPanel.SetDock(t, Dock.Right)));
-        top.Children.Add(Ui.Text(d.Category, muted: true, size: 11.5));
+        top.Children.Add(Ui.Text($"{d.Category} · {d.EditedText}", muted: true, size: 11.5));
         info.Children.Add(top);
         info.Children.Add(Ui.Text(d.Name, size: 15.5, weight: FontWeights.SemiBold));
         var desc = Ui.Wrap(d.Description, muted: true, size: 12.5, lineHeight: 18);
@@ -115,7 +114,7 @@ public sealed class HomeView : UserControl
         desc.TextTrimming = TextTrimming.CharacterEllipsis;
         desc.Margin = new Thickness(0, 4, 0, 8);
         info.Children.Add(desc);
-        info.Children.Add(Ui.Text($"{d.Slides.Count} slides  ·  {d.Theme.Name} theme  ·  {d.Duration}", muted: true, size: 11.5));
+        info.Children.Add(Ui.Text($"{d.Slides.Count} slides  ·  {d.Theme.Name}", muted: true, size: 11.5));
         sp.Children.Add(info);
 
         var button = new Button { Style = Ui.S("CardButton"), Content = new Border { Style = Ui.S("Card"), Padding = new Thickness(0), Child = sp }, ToolTip = "Open in the Slides view" };
@@ -160,12 +159,12 @@ public sealed class HomeView : UserControl
         })
         {
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-            var key = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), MinWidth = 92, Margin = new Thickness(0, 0, 12, 0) };
+            var key = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), MinWidth = 84, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top };
             key.SetResourceReference(Border.BackgroundProperty, "Brush.SurfaceAlt");
             key.Child = Ui.Text(keys, size: 12, weight: FontWeights.SemiBold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center);
             DockPanel.SetDock(key, Dock.Left);
             row.Children.Add(key);
-            row.Children.Add(Ui.Text(what, size: 13));
+            row.Children.Add(Ui.Wrap(what, size: 13));
             sp.Children.Add(row);
         }
         sp.Children.Add(Ui.Wrap("Presenter view shows your notes, the next slide and a timer while you rehearse.", muted: true, size: 12, lineHeight: 17).Also(w => w.Margin = new Thickness(0, 10, 0, 8)));

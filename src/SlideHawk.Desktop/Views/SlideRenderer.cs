@@ -335,7 +335,7 @@ public static class SlideRenderer
     private static FrameworkElement Quote(Slide s, DeckTheme t)
     {
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Margin + 60, 0, Margin + 60, 10) };
-        sp.Children.Add(T("“", t, 220, title: true, color: t.Accent).Also(x => { x.LineHeight = 150; x.Margin = new Thickness(-8, 0, 0, 0); }));
+        sp.Children.Add(T("“", t, 220, title: true, color: t.Accent).Also(x => { x.LineHeight = 150; x.Margin = new Thickness(-8, 0, 0, -50); }));
         sp.Children.Add(T(s.Title, t, 56, title: true, italic: true, weight: FontWeights.SemiBold));
         sp.Children.Add(T(s.Subtitle, t, 30, color: t.Accent2, weight: FontWeights.SemiBold).Also(x => x.Margin = new Thickness(0, 34, 0, 0)));
         return sp;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 (2026-11-29)
+
+Polish for smaller windows.
+
+- Slides: the presentation name shortens with "…" instead of running into the buttons, Comment and Share are icon buttons, and the tool strip wraps onto a second line instead of scrolling sideways.
+- Speaker notes start at the top of their pane in the Slides and Presenter views.
+- Quote slides: less space between the quote mark and the quote.
+- Home and Slide Sorter: shorter lines that fit their cards.
+
 ## 0.1.0 (2026-11-29)
 
 First preview: the SlideHawk shell in Bytehawk's Hawkline style.

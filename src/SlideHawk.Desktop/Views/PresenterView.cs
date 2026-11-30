@@ -22,7 +22,7 @@ public sealed class PresenterView : UserControl
     private readonly Border _currentHost = new();
     private readonly Border _nextHost = new();
     private readonly TextBlock _nextLabel = Ui.Text("", muted: true, size: 12.5);
-    private readonly TextBlock _notes = Ui.Wrap("", size: 17, lineHeight: 27);
+    private readonly TextBlock _notes = Ui.Wrap("", size: 17, lineHeight: 27).Also(t => t.VerticalAlignment = VerticalAlignment.Top);
     private readonly TextBlock _counter = Ui.Text("", size: 15, weight: FontWeights.SemiBold);
     private readonly TextBlock _elapsed = Ui.Text("0:00", size: 30, weight: FontWeights.Bold);
     private readonly TextBlock _timeOfDay = Ui.Text("", muted: true, size: 13);
