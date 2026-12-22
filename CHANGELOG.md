@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+SlideHawk becomes a real presentation editor.
+
+- Editing on the slide: select, move, resize, rotate, smart guides, grid and snap, keyboard nudging, and rich text editing with fonts, sizes, colors, bold/italic/underline/strikethrough, alignment, bullets, numbering, indents and shrink-to-fit.
+- Insert text boxes, 25 shapes and lines, pictures (file, paste, drag and drop, picture placeholders), icons, tables and six kinds of chart, each with its own editor. A new Insert page gathers them all and reuses pictures already in the presentation.
+- Arrange: order, align, distribute, flip, rotate, lock, exact position and size, alt text.
+- Slides: 13 layouts, new/duplicate/delete/hide, drag to reorder, sections, change layout, reset. Undo and redo; copy and paste slides and objects between presentations.
+- Design page and ribbon: six themes previewed on your own slide, variants, font pairs, custom theme colors, decoration, slide backgrounds and 16:9 / 4:3 slide size.
+- Transitions page: every slide's transition, speed and timing at once, apply to many, loop until Esc.
+- Files: new `.slidehawk` format; open and save PowerPoint `.pptx`; recent files; drag files onto the window; Open with from Explorer (installer registers `.slidehawk` and offers SlideHawk for `.pptx`); recovery copy after a crash; asks before losing unsaved changes.
+- Export to PDF (slides, notes pages, handouts), PNG and JPEG; print slides, notes pages and handouts.
+- Slide show: skips hidden slides, automatic timings, looping, type a number to jump, end screen setting. Presenter view uses the same notes size setting.
+- Find a slide by its text (Ctrl+F), Ctrl+M for a new slide, Ctrl+S / Ctrl+Shift+S / F12, Ctrl+O, Ctrl+N, Ctrl+P, Ctrl+Shift+E for export.
+- A real Settings page: appearance, editing, new-presentation defaults, saving and recovery, slide show and export quality.
+
 ## 0.1.1 (2026-11-29)
 
 Polish for smaller windows.

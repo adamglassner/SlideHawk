@@ -10,34 +10,37 @@ using SlideHawk.Services;
 namespace SlideHawk.Views;
 
 /// <summary>
-/// The slide show: full screen and black around the slide. Click, Space, Enter, the right arrow or Page Down go forward;
-/// the left arrow, Backspace or Page Up go back; Home and End jump; B and W black or white out the screen; Esc ends the show.
-/// Each slide arrives with its transition (fade, push, wipe, zoom; Morph plays as a smooth fade for now).
+/// The slide show: full screen and black around the slide. Click, Space, Enter, the right arrow or Page Down go
+/// forward; the left arrow, Backspace or Page Up go back; type a slide number and Enter to jump; Home and End; B and
+/// W black or white out the screen; Esc ends the show. Hidden slides are skipped, slides with timings move on by
+/// themselves, and a looping show starts over until Esc. Each slide arrives with its transition at its speed.
 /// </summary>
 public sealed class SlideShowWindow : Window
 {
-    public Deck Deck { get; }
+    public Presentation Pres { get; }
     /// <summary>The slide showing, or null on the "end of slide show" screen.</summary>
     public Slide? Current { get; private set; }
     /// <summary>The last real slide shown, so the editor can pick up there afterwards.</summary>
     public Slide? LastSlide { get; private set; }
     public bool AtEnd => Current == null;
+    public bool IsBlanked => _blank.Visibility == Visibility.Visible;
 
     private readonly Grid _stage = new() { ClipToBounds = true };
     private readonly Border _blank = new() { Visibility = Visibility.Collapsed };
     private readonly Border _hint;
     private readonly TextBlock _hintText = new() { Foreground = Brushes.White, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _hintTimer = new() { Interval = TimeSpan.FromSeconds(2.2) };
+    private readonly DispatcherTimer _advance = new();
+    private string _typedNumber = "";
 
-    public SlideShowWindow(Deck deck, Slide start)
+    public SlideShowWindow(Presentation p, Slide start)
     {
-        Deck = deck;
-        Title = $"{deck.Name} - Slide show";
+        Pres = p;
+        Title = $"{p.Title} - Slide show";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         Background = Brushes.Black;
         ShowInTaskbar = true;
-        Cursor = Cursors.Arrow;
         if (!SelfTest.IsRunning && !Screenshots.IsRunning) WindowState = WindowState.Maximized;
         else { Width = 1280; Height = 760; WindowStartupLocation = WindowStartupLocation.Manual; Left = 0; Top = 0; }
 
@@ -54,38 +57,54 @@ public sealed class SlideShowWindow : Window
         Content = root;
 
         _hintTimer.Tick += (_, _) => { _hintTimer.Stop(); _hint.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(400))); };
-        MouseLeftButtonUp += (_, _) => Next();
+        _advance.Tick += (_, _) => { _advance.Stop(); Next(byTimer: true); };
+        MouseLeftButtonUp += (_, _) => { if (Current == null || Current.AdvanceOnClick || IsBlanked) Next(); };
         MouseRightButtonUp += (_, _) => Previous();
         MouseWheel += (_, e) => { if (e.Delta < 0) Next(); else Previous(); };
         Loaded += (_, _) => { Activate(); Focus(); };
-        Closed += (_, _) => _hintTimer.Stop();
+        Closed += (_, _) => { _hintTimer.Stop(); _advance.Stop(); };
 
+        if (start.Hidden) start = NextVisible(start) ?? start;
         ShowSlide(start, animate: false);
         ShowHint("Esc to end the show  ·  arrows to move");
     }
 
-    public void Next()
+    private Slide? NextVisible(Slide s) { var n = s.Next; while (n != null && n.Hidden) n = n.Next; return n; }
+    private Slide? PreviousVisible(Slide s) { var p = s.Previous; while (p != null && p.Hidden) p = p.Previous; return p; }
+    private Slide? FirstVisible => Pres.Slides.FirstOrDefault(s => !s.Hidden);
+
+    public void Next() => Next(byTimer: false);
+
+    private void Next(bool byTimer)
     {
-        if (_blank.Visibility == Visibility.Visible) { Unblank(); return; }
-        if (Current == null) { Close(); return; }
-        if (Current.Next is Slide n) ShowSlide(n);
+        if (IsBlanked) { Unblank(); return; }
+        if (Current == null)
+        {
+            if (Pres.Loop && FirstVisible is Slide again) { ShowSlide(again); return; }
+            Close();
+            return;
+        }
+        if (NextVisible(Current) is Slide n) ShowSlide(n);
+        else if (Pres.Loop && FirstVisible is Slide first) ShowSlide(first);
         else ShowEnd();
     }
 
     public void Previous()
     {
-        if (_blank.Visibility == Visibility.Visible) { Unblank(); return; }
-        if (Current == null) { if (LastSlide != null) ShowSlide(LastSlide); return; }
-        if (Current.Previous is Slide p) ShowSlide(p, forward: false);
+        if (IsBlanked) { Unblank(); return; }
+        if (Current == null) { if (LastSlide != null) ShowSlide(LastSlide, forward: false); return; }
+        if (PreviousVisible(Current) is Slide p) ShowSlide(p, forward: false);
     }
 
+    /// <summary>Jumps to a slide by its number (hidden slides can be reached this way, as in PowerPoint).</summary>
     public void GoTo(int number)
     {
-        if (number >= 1 && number <= Deck.Slides.Count) ShowSlide(Deck.Slides[number - 1]);
+        if (number >= 1 && number <= Pres.Slides.Count) ShowSlide(Pres.Slides[number - 1]);
     }
 
     private void ShowSlide(Slide slide, bool animate = true, bool forward = true)
     {
+        _advance.Stop();
         Current = slide;
         LastSlide = slide;
         var view = SlideRenderer.View(slide);
@@ -96,17 +115,19 @@ public sealed class SlideShowWindow : Window
             _stage.Children.Clear();
             _stage.Children.Add(view);
         }
-        else
+        else PlayTransition(view, old, slide.Transition, forward, Math.Clamp(slide.TransitionDuration, 0.1, 10));
+        if (slide.AdvanceAfter is double after && !SelfTest.IsRunning && !Screenshots.IsRunning)
         {
-            PlayTransition(view, old, slide.Transition, forward);
+            _advance.Interval = TimeSpan.FromSeconds(Math.Max(0.1, after + (animate ? slide.TransitionDuration : 0)));
+            _advance.Start();
         }
-        ShowHint($"{slide.Number} / {Deck.Slides.Count}");
+        ShowHint($"{slide.Number} / {Pres.Slides.Count}");
     }
 
-    private void PlayTransition(FrameworkElement view, FrameworkElement? old, TransitionKind kind, bool forward)
+    private void PlayTransition(FrameworkElement view, FrameworkElement? old, TransitionKind kind, bool forward, double seconds)
     {
         var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
-        var duration = TimeSpan.FromMilliseconds(kind == TransitionKind.Morph ? 700 : 450);
+        var duration = TimeSpan.FromSeconds(seconds);
         void Done() { _stage.Children.Clear(); _stage.Children.Add(view); view.RenderTransform = Transform.Identity; view.OpacityMask = null; }
         double width = Math.Max(1, _stage.ActualWidth);
         switch (kind)
@@ -134,10 +155,9 @@ public sealed class SlideShowWindow : Window
                 mask.GradientStops.Add(s1);
                 mask.GradientStops.Add(s2);
                 view.OpacityMask = mask;
-                var a1 = new DoubleAnimation(0, 1.0, duration) { EasingFunction = ease };
                 var a2 = new DoubleAnimation(0.08, 1.08, duration) { EasingFunction = ease };
                 a2.Completed += (_, _) => Done();
-                s1.BeginAnimation(GradientStop.OffsetProperty, a1);
+                s1.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(0, 1.0, duration) { EasingFunction = ease });
                 s2.BeginAnimation(GradientStop.OffsetProperty, a2);
                 break;
             }
@@ -168,28 +188,29 @@ public sealed class SlideShowWindow : Window
     private void ShowEnd()
     {
         Current = null;
+        _advance.Stop();
         _stage.Children.Clear();
-        var text = new TextBlock
-        {
-            Text = "End of slide show. Click to exit.", Foreground = new SolidColorBrush(Color.FromRgb(200, 200, 200)), FontSize = 22,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 36, 0, 0),
-        };
-        _stage.Children.Add(text);
+        if (App.Settings.EndWithBlackSlide)
+            _stage.Children.Add(new TextBlock
+            {
+                Text = "End of slide show. Click to exit.", Foreground = new SolidColorBrush(Color.FromRgb(200, 200, 200)), FontSize = 22,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 36, 0, 0),
+            });
+        else Close();
     }
 
     private void Blank(Color color)
     {
-        if (_blank.Visibility == Visibility.Visible) { Unblank(); return; }
+        if (IsBlanked) { Unblank(); return; }
         _blank.Background = new SolidColorBrush(color);
         _blank.Visibility = Visibility.Visible;
     }
 
     private void Unblank() => _blank.Visibility = Visibility.Collapsed;
 
-    public bool IsBlanked => _blank.Visibility == Visibility.Visible;
-
     private void ShowHint(string text)
     {
+        if (!App.Settings.ShowSlideShowHints && !text.Contains('/')) return;
         _hintText.Text = text;
         _hint.BeginAnimation(OpacityProperty, null);
         _hint.Opacity = 1;
@@ -199,14 +220,30 @@ public sealed class SlideShowWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (e.Key is >= Key.D0 and <= Key.D9 || e.Key is >= Key.NumPad0 and <= Key.NumPad9)
+        {
+            int digit = e.Key >= Key.NumPad0 ? e.Key - Key.NumPad0 : e.Key - Key.D0;
+            _typedNumber += digit;
+            ShowHint($"Go to slide {_typedNumber}…");
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter && _typedNumber.Length > 0)
+        {
+            if (int.TryParse(_typedNumber, out var n)) GoTo(n);
+            _typedNumber = "";
+            e.Handled = true;
+            return;
+        }
+        _typedNumber = "";
         switch (e.Key)
         {
-            case Key.Right: case Key.Down: case Key.PageDown: case Key.Space: case Key.Enter: case Key.N: Next(); break;
-            case Key.Left: case Key.Up: case Key.PageUp: case Key.Back: case Key.P: Previous(); break;
-            case Key.Home: Unblank(); ShowSlide(Deck.Slides[0]); break;
-            case Key.End: Unblank(); ShowSlide(Deck.Slides[Deck.Slides.Count - 1]); break;
-            case Key.B: case Key.OemPeriod: Blank(Colors.Black); break;
-            case Key.W: case Key.OemComma: Blank(Colors.White); break;
+            case Key.Right or Key.Down or Key.PageDown or Key.Space or Key.Enter or Key.N: Next(); break;
+            case Key.Left or Key.Up or Key.PageUp or Key.Back or Key.P: Previous(); break;
+            case Key.Home: Unblank(); if (FirstVisible is Slide f) ShowSlide(f); break;
+            case Key.End: Unblank(); if (Pres.Slides.LastOrDefault(s => !s.Hidden) is Slide l) ShowSlide(l); break;
+            case Key.B or Key.OemPeriod: Blank(Colors.Black); break;
+            case Key.W or Key.OemComma: Blank(Colors.White); break;
             case Key.Escape: Close(); break;
             default: return;
         }

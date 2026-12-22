@@ -29,15 +29,14 @@
 
                 <!-- New slide + search -->
                 <Button DockPanel.Dock="Top" Style="{StaticResource PrimaryButton}" HorizontalContentAlignment="Stretch" Padding="14,10"
-                        Margin="0,0,0,10" Click="NewSlide_Click" ToolTip="New slide (Ctrl+M)" AutomationProperties.Name="New slide">
+                        Margin="0,0,0,10" Click="NewSlide_Click" ToolTip="New slide after the current one (Ctrl+M)" AutomationProperties.Name="New slide">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{x:Static m:Ic.ChevronDown}" Style="{StaticResource Icon}" FontSize="11" Opacity="0.8" />
-                        <TextBlock Text="{x:Static m:Ic.Add}" Style="{StaticResource Icon}" FontSize="16" Margin="0,0,10,0" />
+                                                <TextBlock Text="{x:Static m:Ic.Add}" Style="{StaticResource Icon}" FontSize="16" Margin="0,0,10,0" />
                         <TextBlock Text="New slide" FontSize="14" />
                     </DockPanel>
                 </Button>
                 <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.SidebarCard}" CornerRadius="10" Padding="12,9" Margin="0,0,0,14"
-                        Cursor="Hand" MouseLeftButtonUp="Search_Click" AutomationProperties.Name="Search">
+                        Cursor="Hand" MouseLeftButtonUp="Search_Click" AutomationProperties.Name="Search" ToolTip="Find a slide by its text (Ctrl+F)">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="Ctrl+F" FontSize="11" Foreground="{DynamicResource Brush.SidebarMuted}" Opacity="0.7" VerticalAlignment="Center" />
                         <TextBlock Text="{x:Static m:Ic.Search}" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0" Foreground="{DynamicResource Brush.SidebarMuted}" />
@@ -47,16 +46,18 @@
 
                 <!-- Bottom: sync status, theme, settings -->
                 <StackPanel DockPanel.Dock="Bottom">
-                    <Border Background="{DynamicResource Brush.SidebarCard}" CornerRadius="14" Padding="14,12" Margin="0,0,0,8">
+                    <Border Background="{DynamicResource Brush.SidebarCard}" CornerRadius="14" Padding="14,12" Margin="0,0,0,8"
+                            Cursor="Hand" MouseLeftButtonUp="FileCard_Click" ToolTip="Save (Ctrl+S)" AutomationProperties.Name="Save">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{x:Static m:Ic.Cloud}" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"
+                                <TextBlock x:Name="FileGlyph" Text="{x:Static m:Ic.Save}" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"
                                            Foreground="{DynamicResource Brush.Highlight}" />
-                                <TextBlock Text="Preview build" FontWeight="SemiBold" Foreground="{DynamicResource Brush.SidebarText}" />
+                                <TextBlock x:Name="FileTitle" Text="Presentation" FontWeight="SemiBold" Foreground="{DynamicResource Brush.SidebarText}"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="170" />
                             </StackPanel>
                             <TextBlock x:Name="SyncDetail" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="17"
                                        Foreground="{DynamicResource Brush.SidebarMuted}"
-                                       Text="Sample decks only. Editing, saving, opening .pptx files and co-authoring are coming soon." />
+                                       Text="" />
                         </StackPanel>
                     </Border>
                     <Button x:Name="ThemeButton" Style="{StaticResource SidebarButton}" Click="Theme_Click">
@@ -90,10 +91,10 @@
 
                         <DockPanel Margin="14,18,4,6">
                             <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="4" MinHeight="24" Click="NewDeck_Click"
-                                    Foreground="{DynamicResource Brush.SidebarMuted}" ToolTip="New presentation" AutomationProperties.Name="New presentation">
+                                    Foreground="{DynamicResource Brush.SidebarMuted}" ToolTip="New presentation (Ctrl+N)" AutomationProperties.Name="New presentation">
                                 <TextBlock Text="{x:Static m:Ic.Add}" Style="{StaticResource Icon}" FontSize="13" />
                             </Button>
-                            <TextBlock Text="PRESENTATIONS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.SidebarMuted}"
+                            <TextBlock Text="OPEN AND RECENT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.SidebarMuted}"
                                        VerticalAlignment="Center" />
                         </DockPanel>
                         <StackPanel x:Name="DeckList" />

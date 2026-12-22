@@ -56,7 +56,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "design", Title = "Design", Glyph = Ic.Brush,
+            Key = "design", Title = "Design", Glyph = Ic.Brush, IsComingSoon = false,
             Tagline = "Themes, color variants, fonts, backgrounds and slide size.",
             Description = "Pick a theme for the whole presentation and a variant for its colors and fonts. Design Ideas suggests layouts for the slide you're on, and you can edit the slide master to change every slide at once.",
             PrimaryAction = "Browse themes",
@@ -76,7 +76,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "transitions", Title = "Transitions", Glyph = Ic.Transition,
+            Key = "transitions", Title = "Transitions", Glyph = Ic.Transition, IsComingSoon = false,
             Tagline = "How each slide arrives: fade, push, wipe, zoom and morph.",
             Description = "Choose how the slide show moves from one slide to the next and preview it right away. Morph animates matching objects smoothly between two slides, and you can set timings to advance slides on their own.",
             PrimaryAction = "Apply to all",
@@ -112,7 +112,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "media", Title = "Insert", Glyph = Ic.Images,
+            Key = "media", Title = "Insert", Glyph = Ic.Images, IsComingSoon = false,
             Tagline = "Pictures, shapes, icons, charts, tables, video and audio.",
             Description = "Everything you can put on a slide: your own pictures and stock images, shapes and icons, tables and charts linked to GridHawk, video and audio clips, screen recordings, equations and text boxes.",
             PrimaryAction = "Insert picture",
@@ -187,7 +187,7 @@ public static class ModuleCatalog
 
     public static readonly ModuleInfo Settings = new()
     {
-        Key = "settings", Title = "Settings", Glyph = Ic.Settings,
+        Key = "settings", Title = "Settings", Glyph = Ic.Settings, IsComingSoon = false,
         Tagline = "Appearance, slide show options, file formats and proofing.",
         Description = "Choose light or dark mode, the default theme and slide size for new presentations, which monitor the slide show and presenter view use, and how SlideHawk opens and saves PowerPoint files.",
         PrimaryAction = "Save",

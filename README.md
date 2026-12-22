@@ -4,26 +4,26 @@
 
 A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk suite. It does the same job as Microsoft PowerPoint: build slide decks with themes and layouts, write speaker notes, rehearse in Presenter view and play the slide show full screen. It uses Bytehawk's Hawkline look (the same left sidebar as GuardHawk, LedgerHawk, NoteHawk and PlanHawk).
 
-> **Preview (0.1.0):** this is the shell. Four sample presentations open in every view and play as a real slide show. Adding and editing slides, saving, opening `.pptx` files and the rest are marked **coming soon**.
+> **0.2.0:** a working editor. Make slides, edit them, open and save `.slidehawk` and PowerPoint `.pptx` files, export PDF and pictures, and print. Animations, Outline, Templates, recording and review are still marked **coming soon** (0.3 and 0.4).
 
-## What works in the preview
+## What it does
 
-- **Slides (Normal view):** slide thumbnails grouped by section, the slide itself, its speaker notes and a format pane with the layout, transition, theme colors and a peek at Design Ideas. A tool strip with Home, Insert, Design, Transitions, Animations, Slide Show, Review and View tabs (the slide show and view buttons work; editing tools are coming soon). Arrow keys, Page Up/Down, Home and End move between slides.
-- **Slide Sorter:** every slide at once, grouped by section, with larger and smaller thumbnails. Double-click a slide to open it.
-- **Presenter view:** the current slide, the next slide, speaker notes, a timer you can pause and restart, the time of day and a progress bar.
-- **Slide show:** full screen from the first slide (F5) or the current one (Shift+F5), with fade, push, wipe and zoom transitions. Click, Space or the arrows to move, B or W for a black or white screen, Esc to end.
-- **Home:** recent presentations, a theme gallery, slide show shortcuts and every layout in the sample decks.
-- Six themes (Midnight, Meadow, Nebula, Paper, Ember, Slate) and ten layouts (title, agenda, title and content, two content, section header, big number, chart, picture with caption, quote, closing), drawn in the theme's colors whatever the app's light or dark mode.
+- **Edit slides:** click to select, drag to move, handles to resize and rotate, smart guides and an optional grid. Double-click (or just type) to edit text with bold, italic, underline, strikethrough, fonts, sizes, colors, alignment, bullets, numbering and indents. Text shrinks to fit its box.
+- **Put anything on a slide:** text boxes, 25 shapes and lines, pictures (insert, paste, drag in, or fill a picture placeholder), icons, tables you type into, and column, bar, line, area, pie and doughnut charts with their own data sheet.
+- **Arrange:** bring forward and send back, align and distribute, flip, rotate, lock, exact position and size, alt text for screen readers.
+- **Slides:** new slide with a layout (13 layouts), duplicate, delete, hide, drag to reorder, sections you can rename and move, change layout and reset. Undo and redo everything; copy and paste slides and objects, also between presentations.
+- **Design:** six themes (each previewed on your own slide), color variants, font pairs, your own theme colors, background decoration, solid/gradient/picture slide backgrounds, and 16:9 or 4:3 slide size.
+- **Transitions:** fade, push, wipe, zoom and morph (a smooth cross-fade for now) with speed, on-click and after-N-seconds timing, per slide or for the whole deck, and looping kiosk shows.
+- **Files:** SlideHawk's own `.slidehawk` file, and PowerPoint `.pptx` open and save (text, shapes, pictures, tables, notes, sections, transitions, hidden slides and theme colors; charts are saved as pictures). Recent files, drag a file onto the window, Open with from Explorer, and a recovery copy if SlideHawk closes before you save.
+- **Export and print:** PDF of slides, notes pages or handouts (1, 2, 3 with lines, 4, 6 or 9 per page), PNG or JPEG of every slide, and printing of the same layouts.
+- **Present:** full screen from the start (F5) or the current slide (Shift+F5), hidden slides skipped, automatic timings, black or white screen (B / W), type a number and Enter to jump, Esc to end. Presenter view with the next slide, notes and a timer.
+- **Slide Sorter, Insert gallery, Home** with recent files, samples and themes, and **Settings** for spelling, guides, grid, defaults for new presentations, recovery, slide show and export quality.
 - Light and dark mode.
 
-## Planned
+## Coming next
 
-- Add, edit, duplicate, reorder and delete slides; text boxes, shapes, pictures, icons, tables and charts
-- Save and open SlideHawk presentations; open and save PowerPoint files (`.pptx`, `.ppt`, `.potx`); export to PDF, video and pictures
-- Outline view, slide master and custom layouts, themes and variants, Design Ideas
-- Transitions (including real Morph) and animations with an animation pane
-- Rehearse timings, record narration, live captions, pen and laser pointer
-- Templates, comments, version history and co-authoring through a self-hosted SlideHawk Server
+- **0.3:** animations with an animation pane, Outline view, templates, real Morph, pen/laser/zoom in the slide show, video and audio.
+- **0.4:** rehearse timings and record narration, comments, version history, compare, accessibility checker, the rest of Insert.
 
 ## Run it
 
@@ -36,10 +36,11 @@ A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk s
 | Path | What |
 |---|---|
 | `src/SlideHawk.Desktop` | WPF (.NET 8) app |
-| `src/SlideHawk.Desktop/Models/Deck.cs` | decks, slides, themes and the sample presentations |
+| `src/SlideHawk.Desktop/Models/` | presentations, slides, elements (text, shapes, pictures, tables, charts), layouts, themes and the samples |
+| `src/SlideHawk.Desktop/Services/` | open/save (`PresentationFile`, `Pptx.Load`, `Pptx.Save`), undo (`DocumentSession`), clipboard, export and printing |
 | `src/SlideHawk.Desktop/Models/ModuleCatalog.cs` | every sidebar section and its planned features |
-| `src/SlideHawk.Desktop/Views/SlideRenderer.cs` | draws every layout at 1280 × 720 in its theme |
-| `src/SlideHawk.Desktop/Views/EditorView.cs` | the Slides (Normal) view |
+| `src/SlideHawk.Desktop/Views/SlideRenderer.cs` | draws slides and every kind of element in the theme |
+| `src/SlideHawk.Desktop/Views/EditorView.cs` | the Slides (Normal) view; `SlideCanvas.cs` is the editing surface |
 | `src/SlideHawk.Desktop/Views/SlideShowWindow.cs` | the full-screen slide show and its transitions |
 | `tools/make_icon.py` | draws the app icon |
 | `tools/make_icon_font.py` | builds the icon font from Fluent UI System Icons (MIT) |

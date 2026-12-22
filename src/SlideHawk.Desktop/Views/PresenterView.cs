@@ -10,12 +10,13 @@ using SlideHawk.Services;
 namespace SlideHawk.Views;
 
 /// <summary>
-/// Presenter view for rehearsing: the current slide large, the next slide, the speaker notes, a running timer and the
-/// time of day. Arrow keys and the buttons move through the deck; Start slide show plays it full screen.
+/// Presenter view for rehearsing: the current slide large, the next slide, the speaker notes (bigger or smaller), a
+/// timer you can pause and restart, the time of day and a progress bar. Arrow keys and the buttons move through the
+/// slides (hidden slides are skipped); Start slide show plays it full screen.
 /// </summary>
 public sealed class PresenterView : UserControl
 {
-    public Deck Deck { get; }
+    public DocumentSession Doc { get; }
     public Slide Current { get; private set; }
     public bool TimerRunning => _clock.IsRunning;
 
@@ -33,10 +34,10 @@ public sealed class PresenterView : UserControl
     private readonly Border _progressFill = new() { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Grid _progress = new() { Height = 6 };
 
-    public PresenterView(Deck deck, Slide? slide = null)
+    public PresenterView(DocumentSession doc, Slide? slide = null)
     {
-        Deck = deck;
-        Current = slide ?? deck.Slides[0];
+        Doc = doc;
+        Current = slide != null && doc.Pres.Slides.Contains(slide) ? slide : doc.Pres.Slides[0];
         Focusable = true;
         FocusVisualStyle = null;
 
@@ -44,7 +45,6 @@ public sealed class PresenterView : UserControl
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
         root.Children.Add(TopBar());
 
         var body = new Grid { Margin = new Thickness(0, 16, 0, 14) };
@@ -52,7 +52,6 @@ public sealed class PresenterView : UserControl
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 280 });
 
-        // Current slide on a dark stage, like a projector
         var stage = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(22) };
         stage.SetResourceReference(Border.BackgroundProperty, "Brush.Workspace");
         var currentCol = new DockPanel();
@@ -67,7 +66,6 @@ public sealed class PresenterView : UserControl
         stage.Child = currentCol;
         body.Children.Add(stage);
 
-        // Next slide and notes
         var side = new Grid();
         side.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         side.RowDefinitions.Add(new RowDefinition { Height = new GridLength(16) });
@@ -85,8 +83,8 @@ public sealed class PresenterView : UserControl
 
         var notesCard = new DockPanel();
         var notesHead = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        notesHead.Children.Add(Ui.ToolButton("Larger notes text", Ic.ZoomIn, "Larger text").Also(b => DockPanel.SetDock(b, Dock.Right)));
-        notesHead.Children.Add(Ui.ToolButton("Smaller notes text", Ic.ZoomOut, "Smaller text").Also(b => DockPanel.SetDock(b, Dock.Right)));
+        notesHead.Children.Add(EditorView.SmallButton(Ic.ZoomIn, "Larger notes text", () => NotesSize(2)).Also(b => DockPanel.SetDock(b, Dock.Right)));
+        notesHead.Children.Add(EditorView.SmallButton(Ic.ZoomOut, "Smaller notes text", () => NotesSize(-2)).Also(b => DockPanel.SetDock(b, Dock.Right)));
         notesHead.Children.Add(new TextBlock { Text = "SPEAKER NOTES", Style = Ui.S("SectionLabel"), Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(notesHead, Dock.Top);
         notesCard.Children.Add(notesHead);
@@ -94,10 +92,11 @@ public sealed class PresenterView : UserControl
         side.Children.Add(Ui.Card(notesCard, new Thickness(18, 12, 18, 16)).At(0, 2));
         body.Children.Add(side.At(2));
         root.Children.Add(body.At(0, 1));
-
         root.Children.Add(BottomBar().At(0, 2));
         Content = root;
 
+        _notes.FontSize = App.Settings.PresenterNotesSize;
+        _notes.LineHeight = _notes.FontSize * 1.55;
         _tick.Tick += (_, _) => UpdateClock();
         Loaded += (_, _) => { Focus(); _tick.Start(); };
         Unloaded += (_, _) => _tick.Stop();
@@ -105,27 +104,29 @@ public sealed class PresenterView : UserControl
         GoTo(Current);
     }
 
+    private void NotesSize(double delta)
+    {
+        _notes.FontSize = Math.Clamp(_notes.FontSize + delta, 11, 40);
+        _notes.LineHeight = _notes.FontSize * 1.55;
+        App.Settings.PresenterNotesSize = _notes.FontSize;
+        App.Settings.Save();
+    }
+
     private FrameworkElement TopBar()
     {
         var dock = new DockPanel();
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var start = new Button { Style = Ui.S("PrimaryButton"), ToolTip = "Play full screen from this slide (Shift+F5)" };
-        start.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Ui.Icon(Ic.FullScreen, 15).Also(i => i.Margin = new Thickness(0, 0, 7, 0)), new TextBlock { Text = "Start slide show", VerticalAlignment = VerticalAlignment.Center } } };
-        start.Click += (_, _) => MainWindow.Instance?.Present(Deck, Current);
-        System.Windows.Automation.AutomationProperties.SetName(start, "Start slide show");
-        right.Children.Add(Ui.SoonButton("Choosing a display for the slide show", Ic.Desktop, "Display settings").Also(b => b.Margin = new Thickness(0, 0, 8, 0)));
-        right.Children.Add(start);
+        right.Children.Add(EditorView.LabeledButton("Start slide show", Ic.FullScreen, "PrimaryButton", "Play full screen from this slide (Shift+F5)", () => MainWindow.Instance?.Present(Doc, Current)));
         DockPanel.SetDock(right, Dock.Right);
         dock.Children.Add(right);
 
-        // Timer block
         var timer = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         timer.Children.Add(Ui.Icon(Ic.Timer, 24, "Brush.Accent").Also(i => i.Margin = new Thickness(0, 0, 12, 0)));
         var times = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         times.Children.Add(_elapsed);
         times.Children.Add(_timeOfDay);
         timer.Children.Add(times);
-        var pause = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(18, 0, 6, 0), ToolTip = "Pause or resume the timer" };
+        var pause = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(18, 0, 6, 0), ToolTip = "Pause or resume the timer (T)" };
         pause.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { _timerGlyph.Also(i => i.Margin = new Thickness(0, 0, 7, 0)), _timerLabel } };
         pause.Click += (_, _) => ToggleTimer();
         timer.Children.Add(pause);
@@ -145,12 +146,10 @@ public sealed class PresenterView : UserControl
         nav.Children.Add(NavButton(Ic.ChevronLeft, "Previous slide", Previous));
         nav.Children.Add(NavButton(Ic.ChevronRight, "Next slide", Next).Also(b => b.Margin = new Thickness(8, 0, 18, 0)));
         nav.Children.Add(Ui.Separator());
-        nav.Children.Add(Ui.ToolButton("The pen", Ic.Pen, "Pen"));
-        nav.Children.Add(Ui.ToolButton("The laser pointer", Ic.Cursor, "Laser pointer"));
-        nav.Children.Add(Ui.ToolButton("Zooming into the slide", Ic.ZoomIn, "Zoom into the slide"));
-        nav.Children.Add(Ui.ToolButton("Seeing all slides", Ic.Sorter, "See all slides"));
-        nav.Children.Add(Ui.ToolButton("Black screen", Ic.Desktop, "Black or unblack the slide show"));
-        nav.Children.Add(Ui.ToolButton("Live captions", Ic.Translate, "Subtitles"));
+        nav.Children.Add(EditorView.SmallButton(Ic.Slide, "Edit this slide", () => MainWindow.Instance?.OpenSlide(Current, "slides")));
+        nav.Children.Add(Ui.ToolButton("The pen (coming in 0.3)", Ic.Pen, "Pen (coming in 0.3)"));
+        nav.Children.Add(Ui.ToolButton("The laser pointer (coming in 0.3)", Ic.Cursor, "Laser pointer (coming in 0.3)"));
+        nav.Children.Add(Ui.ToolButton("Zooming into the slide (coming in 0.3)", Ic.ZoomIn, "Zoom into the slide (coming in 0.3)"));
         DockPanel.SetDock(nav, Dock.Top);
         dock.Children.Add(nav);
         _progress.Margin = new Thickness(0, 12, 0, 0);
@@ -172,13 +171,17 @@ public sealed class PresenterView : UserControl
         return b;
     }
 
+    private Slide? NextVisible(Slide s) { var n = s.Next; while (n != null && n.Hidden) n = n.Next; return n; }
+    private Slide? PreviousVisible(Slide s) { var p = s.Previous; while (p != null && p.Hidden) p = p.Previous; return p; }
+
     public void GoTo(Slide slide)
     {
-        if (slide.Deck != Deck) return;
+        if (!Doc.Pres.Slides.Contains(slide)) return;
         Current = slide;
         _currentHost.Child = SlideRenderer.View(slide);
-        _counter.Text = $"Slide {slide.Number} of {Deck.Slides.Count}";
-        if (slide.Next is Slide n)
+        int visible = Doc.Pres.Slides.Count(s => !s.Hidden);
+        _counter.Text = $"Slide {slide.Number} of {Doc.Pres.Slides.Count}{(slide.Hidden ? " (hidden)" : "")}";
+        if (NextVisible(slide) is Slide n)
         {
             _nextHost.Child = SlideRenderer.View(n);
             _nextLabel.Text = $"{n.Number}. {n.Label}";
@@ -194,10 +197,11 @@ public sealed class PresenterView : UserControl
         _notes.Text = string.IsNullOrWhiteSpace(slide.Notes) ? "No notes for this slide." : slide.Notes;
         UpdateProgress();
         MainWindow.Instance?.SetCurrentSlide(slide);
+        GC.KeepAlive(visible);
     }
 
-    public void Next() { if (Current.Next is Slide n) GoTo(n); }
-    public void Previous() { if (Current.Previous is Slide p) GoTo(p); }
+    public void Next() { if (NextVisible(Current) is Slide n) GoTo(n); }
+    public void Previous() { if (PreviousVisible(Current) is Slide p) GoTo(p); }
 
     public void ToggleTimer()
     {
@@ -223,13 +227,13 @@ public sealed class PresenterView : UserControl
     {
         var e = _clock.Elapsed;
         _elapsed.Text = e.TotalHours >= 1 ? e.ToString(@"h\:mm\:ss") : e.ToString(@"m\:ss");
-        _timeOfDay.Text = $"{DateTime.Now:h:mm tt}  ·  {Deck.Name}";
+        _timeOfDay.Text = $"{DateTime.Now:h:mm tt}  ·  {Doc.DisplayName}";
     }
 
     private void UpdateProgress()
     {
         double w = _progress.ActualWidth;
-        _progressFill.Width = Deck.Slides.Count == 0 || w <= 0 ? 0 : w * Current.Number / Deck.Slides.Count;
+        _progressFill.Width = Doc.Pres.Slides.Count == 0 || w <= 0 ? 0 : w * Current.Number / Doc.Pres.Slides.Count;
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -238,10 +242,10 @@ public sealed class PresenterView : UserControl
         {
             switch (e.Key)
             {
-                case Key.Right: case Key.Down: case Key.PageDown: case Key.Space: case Key.N: Next(); e.Handled = true; break;
-                case Key.Left: case Key.Up: case Key.PageUp: case Key.Back: case Key.P: Previous(); e.Handled = true; break;
-                case Key.Home: GoTo(Deck.Slides[0]); e.Handled = true; break;
-                case Key.End: GoTo(Deck.Slides[Deck.Slides.Count - 1]); e.Handled = true; break;
+                case Key.Right or Key.Down or Key.PageDown or Key.Space or Key.N: Next(); e.Handled = true; break;
+                case Key.Left or Key.Up or Key.PageUp or Key.Back or Key.P: Previous(); e.Handled = true; break;
+                case Key.Home: GoTo(Doc.Pres.Slides.FirstOrDefault(s => !s.Hidden) ?? Doc.Pres.Slides[0]); e.Handled = true; break;
+                case Key.End: GoTo(Doc.Pres.Slides.LastOrDefault(s => !s.Hidden) ?? Doc.Pres.Slides[^1]); e.Handled = true; break;
                 case Key.T: ToggleTimer(); e.Handled = true; break;
             }
         }

@@ -27,36 +27,88 @@ public static class Screenshots
         window.Width = Width; window.Height = Height;
         await SelfTest.Idle();
 
+        HawkDialog.AutoAnswer = _ => null;
+        FileDialogs.AutoAnswer = _ => null;
         int n = 1;
         foreach (var mode in new[] { AppTheme.Light, AppTheme.Dark })
         {
             App.ApplyTheme(mode);
             string m = mode.ToLowerInvariant();
+            window.OpenSample(0);
             foreach (var module in ModuleCatalog.All)
             {
                 window.GoTo(module.Key, force: true);
                 await Capture(window, $"{n++:00}-{module.Key}-{m}");
             }
-            window.OpenSlide(SampleDecks.All[1].Slides[2], "slides");
+            window.OpenSample(1);
+            window.OpenSlide(window.Doc.Pres.Slides[2], "slides");
             await Capture(window, $"{n++:00}-slides-reunion-{m}");
-            window.OpenSlide(SampleDecks.All[3].Slides[2], "slides");
-            await Capture(window, $"{n++:00}-slides-sales-chart-{m}");
-            window.OpenDeck(SampleDecks.All[2], "sorter");
+            if (window.CurrentPage is EditorView ed)
+            {
+                var pic = ed.Current.Elements.FirstOrDefault(e => !e.Locked && e.Role != "deco");
+                if (pic != null) ed.Canvas.Select(pic);
+                await Capture(window, $"{n++:00}-slides-selected-{m}");
+                ed.SetTab("Insert");
+                await Capture(window, $"{n++:00}-slides-insert-tab-{m}");
+                ed.SetTab("Design");
+                await Capture(window, $"{n++:00}-slides-design-tab-{m}");
+                ed.SetTab("Transitions");
+                await Capture(window, $"{n++:00}-slides-transitions-tab-{m}");
+            }
+            window.OpenSample(3);
+            var chart = window.Doc.Pres.Slides.FirstOrDefault(s => s.Elements.Any(e => e is ChartElement)) ?? window.Doc.Pres.Slides[0];
+            window.OpenSlide(chart, "slides");
+            if (window.CurrentPage is EditorView ce && ce.Current.Elements.OfType<ChartElement>().FirstOrDefault() is ChartElement c) ce.Canvas.Select(c);
+            await Capture(window, $"{n++:00}-slides-chart-{m}");
+            var table = window.Doc.Pres.Slides.FirstOrDefault(s => s.Elements.Any(e => e is TableElement));
+            if (table != null)
+            {
+                window.OpenSlide(table, "slides");
+                if (window.CurrentPage is EditorView te && te.Current.Elements.OfType<TableElement>().FirstOrDefault() is TableElement t) te.Canvas.Select(t);
+                await Capture(window, $"{n++:00}-slides-table-{m}");
+            }
+            window.OpenSample(2);
+            window.GoTo("sorter", force: true);
             await Capture(window, $"{n++:00}-sorter-astronomy-{m}");
-            window.OpenSlide(SampleDecks.All[2].Slides[2], "presenter");
+            window.OpenSlide(window.Doc.Pres.Slides[2], "presenter");
             await Capture(window, $"{n++:00}-presenter-astronomy-{m}");
+            window.GoTo("design", force: true);
+            await Capture(window, $"{n++:00}-design-astronomy-{m}");
         }
+        App.ApplyTheme(AppTheme.Light);
 
-        // Every slide of every deck, as the slide show draws it
-        foreach (var deck in SampleDecks.All)
+        // Every slide of every sample, as the slide show draws it
+        for (int d = 0; d < SampleDecks.Create().Length; d++)
         {
-            var show = window.Present(deck);
-            for (int i = 0; i < deck.Slides.Count; i++)
+            window.OpenSample(d);
+            var p = window.Doc.Pres;
+            var show = window.Present(window.Doc);
+            if (show == null) continue;
+            for (int i = 0; i < p.Slides.Count; i++)
             {
                 show.GoTo(i + 1);
-                await Capture(show, $"slide-{deck.Name.ToLowerInvariant().Replace(' ', '-')}-{i + 1:00}");
+                await Capture(show, $"slide-{d + 1}-{i + 1:00}");
             }
             show.Close();
+        }
+
+        // A PowerPoint round trip of the first sample, so the import can be checked by eye
+        try
+        {
+            window.OpenSample(0);
+            var pptx = Path.Combine(Path.GetTempPath(), "slidehawk-shot.pptx");
+            PresentationFile.Save(window.Doc.Pres, pptx);
+            window.OpenFile(pptx);
+            for (int i = 0; i < Math.Min(4, window.Doc.Pres.Slides.Count); i++)
+            {
+                window.OpenSlide(window.Doc.Pres.Slides[i], "slides");
+                await Capture(window, $"pptx-roundtrip-{i + 1:00}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _failures++;
+            File.WriteAllText(Path.Combine(OutputFolder!, "pptx-roundtrip.error.txt"), ex.ToString());
         }
         return _failures;
     }
