@@ -27,7 +27,7 @@ public static class Screenshots
         window.Width = Width; window.Height = Height;
         await SelfTest.Idle();
 
-        HawkDialog.AutoAnswer = _ => null;
+        HawkDialog.AutoAnswer = t => t.StartsWith("Save your changes") ? 1 : null;
         FileDialogs.AutoAnswer = _ => null;
         int n = 1;
         foreach (var mode in new[] { AppTheme.Light, AppTheme.Dark })

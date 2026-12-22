@@ -141,8 +141,14 @@ public static class SampleDecks
             S(layout: SlideLayout.TwoColumn, title: "Looking back", leftTitle: "What went well", bullets: ["Holiday campaign beat its target", "New tent line sold out twice", "Returns down to 3%"],
                 rightTitle: "What to fix", right: ["Stock-outs in December", "Slow shipping in the South", "Too many discount codes"],
                 notes: "Be honest about the misses."),
-            S(layout: SlideLayout.Content, title: "Top products", bullets: ["Ridgeline 2-person tent", "Trailhead daypack", "Summit insulated bottle", "Basecamp camp chair"],
-                notes: "The top four made up nearly half of revenue."),
+            Table(S(layout: SlideLayout.TitleOnly, title: "Top products", notes: "The top four made up nearly half of revenue."),
+            [
+                ["Product", "Units", "Revenue", "vs Q3"],
+                ["Ridgeline 2-person tent", "4,120", "$782K", "+31%"],
+                ["Trailhead daypack", "9,860", "$591K", "+12%"],
+                ["Summit insulated bottle", "21,400", "$535K", "+22%"],
+                ["Basecamp camp chair", "6,310", "$410K", "+9%"],
+            ]),
             S(layout: SlideLayout.Section, kicker: "Q1", title: "Next quarter", subtitle: "Priorities for January to March", transition: TransitionKind.Push,
                 notes: "Now the plan."),
             S(layout: SlideLayout.Content, title: "Q1 priorities", bullets: ["Keep best sellers in stock", "A second warehouse for the South", "One loyalty program instead of many codes"],
@@ -166,6 +172,17 @@ public static class SampleDecks
         };
         // Charts pick up their look from the deck
         return p.Renumber();
+    }
+
+    /// <summary>Adds a table under the title.</summary>
+    private static Slide Table(Slide s, string[][] rows)
+    {
+        s.Elements.Add(new TableElement
+        {
+            Name = "Table", X = 96, Y = 196, W = 1088, H = 420, FontSize = 22, FirstColumn = true,
+            Cells = rows.Select(r => r.ToList()).ToList(),
+        });
+        return s;
     }
 
     /// <summary>One sample slide, built from its layout's placeholders.</summary>

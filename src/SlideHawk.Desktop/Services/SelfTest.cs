@@ -46,6 +46,9 @@ public static class SelfTest
 
     public static Task Idle() => Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task;
 
+    /// <summary>Dialogs answer with their default button, except "Save your changes?", which answers "Don't save".</summary>
+    private static int? DontSave(string title) => title.StartsWith("Save your changes") ? 1 : null;
+
     private static string Temp => Path.Combine(Path.GetTempPath(), "SlideHawkSelfTest");
 
     public static async Task<int> RunAsync(MainWindow window)
@@ -53,7 +56,7 @@ public static class SelfTest
         Lines.Add($"SlideHawk {App.VersionText} self-test, {DateTime.Now:yyyy-MM-dd h:mm tt}");
         try { if (Directory.Exists(Temp)) Directory.Delete(Temp, true); } catch { }
         Directory.CreateDirectory(Temp);
-        HawkDialog.AutoAnswer = _ => null;
+        HawkDialog.AutoAnswer = DontSave;
         FileDialogs.AutoAnswer = _ => null;
 
         await ModelTests();
@@ -454,7 +457,6 @@ public static class SelfTest
             FileDialogs.AutoAnswer = _ => pptx;
             Expect(window.SaveAs() && File.Exists(pptx) && window.Doc.IsPowerPoint, "save as .pptx failed");
             SlideOps.NewSlide(window.Doc, window.Doc.Pres.Slides[0]);
-            HawkDialog.AutoAnswer = t => t.StartsWith("Save your changes") ? 1 : null; // don't save
             Expect(window.OpenFile(path), "open .slidehawk");
             await Idle();
             Expect(window.Doc.FilePath == path && window.CurrentPage is EditorView, "didn't open into the Slides view");
@@ -468,13 +470,13 @@ public static class SelfTest
             window.Export();
             Expect(File.Exists(Path.Combine(Temp, "window-export.pdf")), "export from the window");
         });
-        HawkDialog.AutoAnswer = _ => null;
+        HawkDialog.AutoAnswer = DontSave;
         FileDialogs.AutoAnswer = _ => null;
         await Check("window: find a slide", async () =>
         {
             window.OpenSample(0);
             await Idle();
-            HawkDialog.AutoAnswer = _ => null; // Input returns its initial text ("") so nothing happens
+            // Input returns its initial text ("") so nothing happens
             window.FindSlide();
             var s = window.Doc.Pres.Slides[^1];
             Expect(MainWindow.SlideText(s).Length > 0, "no searchable text");
