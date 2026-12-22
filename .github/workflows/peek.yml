@@ -1,0 +1,30 @@
+name: Peek screenshots (temporary)
+on:
+  push:
+    branches: [peek]
+permissions:
+  contents: write
+jobs:
+  peek:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -SkipInstaller
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $p = Start-Process dist/SlideHawk.exe -ArgumentList '--screenshots', (Join-Path $PWD 'shots') -PassThru
+          $p.WaitForExit(300000) | Out-Null
+      - name: Commit screenshots
+        shell: pwsh
+        run: |
+          git config user.name "ci"; git config user.email "ci@example.com"
+          git add -f shots
+          git commit -m "screenshots" -q
+          git push origin HEAD:peek

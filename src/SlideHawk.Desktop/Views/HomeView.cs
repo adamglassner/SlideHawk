@@ -169,15 +169,15 @@ public sealed class HomeView : UserControl
         var info = new StackPanel { Margin = new Thickness(16, 13, 16, 14) };
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
         top.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = SlideRenderer.B(d.Theme.Accent), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Also(b => DockPanel.SetDock(b, Dock.Left)));
-        top.Children.Add(Ui.Text($"{d.Category} · {d.Theme.Name} theme", muted: true, size: 11.5));
+        top.Children.Add(Ui.Text(d.Category, muted: true, size: 11.5));
         info.Children.Add(top);
-        info.Children.Add(Ui.Text(d.Title, size: 15.5, weight: FontWeights.SemiBold));
+        info.Children.Add(Ui.Text(d.Title, size: 15.5, weight: FontWeights.SemiBold).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; }));
         var desc = Ui.Wrap(d.Description, muted: true, size: 12.5, lineHeight: 18);
         desc.Height = 36;
         desc.TextTrimming = TextTrimming.CharacterEllipsis;
         desc.Margin = new Thickness(0, 4, 0, 8);
         info.Children.Add(desc);
-        info.Children.Add(Ui.Text($"{d.Slides.Count} slides  ·  opens as a new copy", muted: true, size: 11.5));
+        info.Children.Add(Ui.Text($"{d.Slides.Count} slides · {d.Theme.Name}", muted: true, size: 11.5));
         sp.Children.Add(info);
         var button = new Button { Style = Ui.S("CardButton"), Content = new Border { Style = Ui.S("Card"), Padding = new Thickness(0), Child = sp }, ToolTip = "Open a copy of this sample to edit" };
         button.Click += (_, _) => open();

@@ -69,7 +69,7 @@ public sealed class SettingsView : UserControl
         save.Children.Add(Toggle("Keep a recovery copy while I work", S.AutoRecover, v => S.AutoRecover = v, "If SlideHawk or Windows closes unexpectedly, you're offered your work back the next time it starts."));
         var minutes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(28, 0, 0, 10) };
         minutes.Children.Add(Ui.Text("Every", muted: true, size: 13).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
-        var mins = new TextBox { Width = 44, Text = S.AutoRecoverMinutes.ToString(CultureInfo.CurrentCulture), Margin = new Thickness(8, 0, 8, 0) };
+        var mins = new TextBox { Width = 64, Padding = new Thickness(6, 4, 6, 4), Text = S.AutoRecoverMinutes.ToString(CultureInfo.CurrentCulture), Margin = new Thickness(8, 0, 8, 0) };
         mins.LostKeyboardFocus += (_, _) => { if (int.TryParse(mins.Text, out var m) && m is >= 1 and <= 60) { S.AutoRecoverMinutes = m; S.Save(); } else mins.Text = S.AutoRecoverMinutes.ToString(CultureInfo.CurrentCulture); };
         minutes.Children.Add(mins);
         minutes.Children.Add(Ui.Text("minutes", muted: true, size: 13).Also(t => t.VerticalAlignment = VerticalAlignment.Center));

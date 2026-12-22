@@ -38,7 +38,7 @@ public sealed partial class EditorView : UserControl
     private readonly TextBlock _title = new() { Style = Ui.S("PageTitle"), FontSize = 22, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _subtitle = Ui.Text("", muted: true, size: 12.5);
     private readonly Button _undo, _redo;
-    private readonly ColumnDefinition _formatColumn = new() { Width = new GridLength(290) };
+    private readonly ColumnDefinition _formatColumn = new() { Width = new GridLength(268) };
     private string? _notesSlideId;
 
     public EditorView(DocumentSession doc, Slide? slide = null)
@@ -119,9 +119,9 @@ public sealed partial class EditorView : UserControl
 
         SizeChanged += (_, e) =>
         {
-            bool show = e.NewSize.Width >= 1080 && App.Settings.ShowFormatPane;
+            bool show = e.NewSize.Width >= 960 && App.Settings.ShowFormatPane;
             _formatPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            _formatColumn.Width = new GridLength(show ? 290 : 0);
+            _formatColumn.Width = new GridLength(show ? 268 : 0);
         };
         Loaded += (_, _) =>
         {
@@ -364,9 +364,9 @@ public sealed partial class EditorView : UserControl
     {
         App.Settings.ShowFormatPane = !App.Settings.ShowFormatPane;
         App.Settings.Save();
-        bool show = ActualWidth >= 1080 && App.Settings.ShowFormatPane;
+        bool show = ActualWidth >= 960 && App.Settings.ShowFormatPane;
         _formatPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        _formatColumn.Width = new GridLength(show ? 290 : 0);
+        _formatColumn.Width = new GridLength(show ? 268 : 0);
     }
 
     // ----- Keyboard -----

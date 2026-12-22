@@ -83,7 +83,8 @@ public partial class MainWindow : Window
         FileGlyph.Text = Doc.IsDirty ? Ic.Save : Ic.CheckCircle;
         SyncDetail.Text = Doc.FilePath == null
             ? (Doc.IsDirty ? "Not saved yet. Ctrl+S to save." : "Not saved yet.")
-            : (Doc.IsDirty ? "Unsaved changes. Ctrl+S to save." : $"Saved{(Doc.IsPowerPoint ? " as PowerPoint" : "")}. {Path.GetDirectoryName(Doc.FilePath)}");
+            : (Doc.IsDirty ? "Unsaved changes. Ctrl+S to save." : $"Saved{(Doc.IsPowerPoint ? " as PowerPoint" : "")} in {Path.GetFileName(Path.GetDirectoryName(Doc.FilePath))}.");
+        SyncDetail.ToolTip = Doc.FilePath;
     }
 
     /// <summary>Swaps in another presentation (after asking about unsaved changes). Returns false if the user cancelled.</summary>
