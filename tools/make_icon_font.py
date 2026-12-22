@@ -36,6 +36,17 @@ ICONS = [
     ('Mail', 'mail'), ('Pdf', 'document_pdf'), ('Idea', 'lightbulb'), ('History', 'history'), ('Eye', 'eye'),
     ('ArrowRight', 'arrow_right'), ('ArrowLeft', 'arrow_left'), ('Section', 'tab_desktop'), ('Briefcase', 'briefcase'), ('Calendar', 'calendar_ltr'),
     ('Pin', 'pin'), ('Wand', 'wand'), ('Translate', 'translate'), ('Accessibility', 'accessibility'), ('Globe', 'globe'),
+
+    ('AlignCenter', 'text_align_center'), ('AlignRight', 'text_align_right'), ('AlignJustify', 'text_align_justify'), ('IndentMore', 'text_indent_increase_ltr'), ('IndentLess', 'text_indent_decrease_ltr'),
+    ('Strike', 'text_strikethrough'), ('FontSize', 'text_font_size'), ('LineColor', 'color_line'), ('FillColor', 'color_fill'), ('ObjLeft', 'align_left'),
+    ('ObjCenter', 'align_center_horizontal'), ('ObjRight', 'align_right'), ('ObjTop', 'align_top'), ('ObjMiddle', 'align_center_vertical'), ('ObjBottom', 'align_bottom'),
+    ('SpaceH', 'align_space_evenly_horizontal'), ('SpaceV', 'align_space_evenly_vertical'), ('Cut', 'cut'), ('Unlock', 'lock_open'), ('ToBack', 'position_to_back'),
+    ('ToFront', 'position_to_front'), ('Backward', 'position_backward'), ('Forward', 'position_forward'), ('FlipH', 'flip_horizontal'), ('FlipV', 'flip_vertical'),
+    ('Rotate', 'arrow_rotate_clockwise'), ('PaintBucket', 'paint_bucket'), ('TableEdit', 'table_edit'), ('LineChart', 'data_line'), ('AreaChart', 'data_area'),
+    ('HBarChart', 'data_bar_horizontal'), ('ImageAdd', 'image_add'), ('ImageEdit', 'image_edit'), ('Rename', 'rename'), ('Square', 'square'),
+    ('Circle', 'circle'), ('Triangle', 'triangle'), ('Diamond', 'diamond'), ('Heart', 'heart'), ('LineH', 'line_horizontal_1'),
+    ('Resize', 'resize'), ('SaveCopy', 'save_copy'), ('FolderAdd', 'folder_add'), ('DocAdd', 'document_add'), ('TextEdit', 'slide_text_edit'),
+    ('Move', 'arrow_move'), ('Group', 'group'), ('Eyedropper', 'eyedropper'), ('Next', 'arrow_next'), ('Previous', 'arrow_previous'),
 ]
 CP = {name: 0xE000 + i for i, (name, _) in enumerate(ICONS)}
 

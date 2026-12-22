@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using Microsoft.Win32;
@@ -10,6 +11,7 @@ public partial class App : Application
     public static AppSettings Settings { get; private set; } = new();
 
     private static Mutex? _single;
+    private static string HandOffFile => System.IO.Path.Combine(AppSettings.Root, "open.txt");
     private static EventWaitHandle? _showSignal;
 
     /// <summary>True when the dark palette is currently applied.</summary>
@@ -20,6 +22,9 @@ public partial class App : Application
 
     /// <summary>Optional first page from the command line: <c>SlideHawk.exe --page slides</c>.</summary>
     public static string? StartPage { get; private set; }
+
+    /// <summary>A presentation to open at start (double-clicked in Explorer, or "Open with").</summary>
+    public static string? StartFile { get; private set; }
 
     /// <summary>"0.1.0", from the &lt;Version&gt; in the .csproj (set by build.ps1 / CI).</summary>
     public static string VersionText { get; } = GetVersion();
@@ -40,6 +45,7 @@ public partial class App : Application
             if (e.Args[i] == "--screenshots") Screenshots.OutputFolder = e.Args[i + 1];
             if (e.Args[i] == "--page") StartPage = e.Args[i + 1].ToLowerInvariant();
         }
+        StartFile = e.Args.FirstOrDefault(a => !a.StartsWith("--") && System.IO.File.Exists(a) && PresentationFile.IsSupported(a));
 
         // One SlideHawk at a time: a second launch brings the running one to the front.
         if (!SelfTest.IsRunning && !Screenshots.IsRunning)
@@ -48,6 +54,10 @@ public partial class App : Application
             _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SlideHawk.Show");
             if (!first)
             {
+                if (StartFile != null)
+                {
+                    try { Directory.CreateDirectory(AppSettings.Root); File.WriteAllText(HandOffFile, System.IO.Path.GetFullPath(StartFile)); } catch { }
+                }
                 _showSignal.Set();
                 Shutdown();
                 return;
@@ -55,7 +65,20 @@ public partial class App : Application
             var listener = new Thread(() =>
             {
                 while (_showSignal.WaitOne())
-                    Current.Dispatcher.BeginInvoke(() => SlideHawk.MainWindow.Instance?.BringToFront());
+                    Current.Dispatcher.BeginInvoke(() =>
+                    {
+                        SlideHawk.MainWindow.Instance?.BringToFront();
+                        try
+                        {
+                            if (File.Exists(HandOffFile))
+                            {
+                                var path = File.ReadAllText(HandOffFile).Trim();
+                                File.Delete(HandOffFile);
+                                if (path.Length > 0) SlideHawk.MainWindow.Instance?.OpenFile(path);
+                            }
+                        }
+                        catch { }
+                    });
             }) { IsBackground = true, Name = "SlideHawk show listener" };
             listener.Start();
         }
