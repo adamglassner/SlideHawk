@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 (2026-12-22)
+
+Polish after looking at 0.2.0 on a normal-sized window.
+
+- The format pane now shows in the Slides view on a 1400-pixel-wide window too (it was only appearing on wider screens).
+- Small number boxes (transition speed, timing, recovery minutes) are wide enough to read.
+- Long messages wrap instead of being cut off, and the file card in the sidebar stays two lines.
+- Sample cards on Home show their whole title.
+
 ## 0.2.0 (2026-12-22)
 
 SlideHawk becomes a real presentation editor.

@@ -75,7 +75,7 @@ public sealed class TransitionsView : UserControl
         bulk.Children.Add(speeds);
         var auto = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         auto.Children.Add(Ui.Text("Timing", muted: true, size: 12.5).Also(t => { t.Width = 70; t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 0, 8); }));
-        var secs = new TextBox { Width = 54, Text = "5", Margin = new Thickness(0, 0, 6, 8), VerticalContentAlignment = VerticalAlignment.Center };
+        var secs = new TextBox { Width = 64, Padding = new Thickness(6, 4, 6, 4), Text = "5", Margin = new Thickness(0, 0, 6, 8), VerticalContentAlignment = VerticalAlignment.Center };
         var setAuto = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), Content = "Move on after these seconds" };
         setAuto.Click += (_, _) => { if (double.TryParse(secs.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var s) && s >= 0) SlideOps.SetTransition(_doc, Targets, after: s); };
         var clearAuto = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), Content = "Clear timings" };
@@ -138,7 +138,7 @@ public sealed class TransitionsView : UserControl
         kind.SelectionChanged += (_, _) => { if (kind.SelectedItem is TransitionKind k && k != slide.Transition) SlideOps.SetTransition(_doc, [slide], k); };
         System.Windows.Automation.AutomationProperties.SetName(kind, $"Transition for slide {slide.Number}");
         row.Children.Add(kind.At(3));
-        var dur = new TextBox { Width = 52, Text = slide.TransitionDuration.ToString("0.##", CultureInfo.CurrentCulture), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Duration in seconds", IsEnabled = slide.Transition != TransitionKind.None };
+        var dur = new TextBox { Width = 64, Padding = new Thickness(6, 4, 6, 4), Text = slide.TransitionDuration.ToString("0.##", CultureInfo.CurrentCulture), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Duration in seconds", IsEnabled = slide.Transition != TransitionKind.None };
         dur.LostKeyboardFocus += (_, _) =>
         {
             if (double.TryParse(dur.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var d) && d > 0 && d <= 10 && Math.Abs(d - slide.TransitionDuration) > 0.001)
