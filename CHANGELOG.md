@@ -2,9 +2,9 @@
 
 ## 0.2.1 (2026-12-22)
 
-Polish after looking at 0.2.0 on a normal-sized window.
+Polish after looking at 0.2.0's screenshots.
 
-- The format pane now shows in the Slides view on a 1400-pixel-wide window too (it was only appearing on wider screens).
+- The format pane in the Slides view now stays visible on narrower windows (down to about 1,250 pixels wide instead of 1,370).
 - Small number boxes (transition speed, timing, recovery minutes) are wide enough to read.
 - Long messages wrap instead of being cut off, and the file card in the sidebar stays two lines.
 - Sample cards on Home show their whole title.
