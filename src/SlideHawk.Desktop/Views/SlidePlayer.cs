@@ -117,6 +117,7 @@ public sealed class SlidePlayer
     {
         var el = Slide.Elements.First(e => e.Id == a.ElementId);
         double baseOpacity = el.Opacity;
+        if (instant) { Settle(a, el, fe, xf); return; }
         var bt = TimeSpan.FromSeconds(begin);
         var dur = new Duration(TimeSpan.FromSeconds(instant ? 0 : Math.Max(0.01, a.Duration)));
         var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -282,6 +283,37 @@ public sealed class SlidePlayer
             case AnimEffect.WipeOut: Wipe(false); break;
             case AnimEffect.ZoomOut: Opacity(baseOpacity, 0); Scale(1, 0.3, easeIn); break;
             case AnimEffect.Shrink: Opacity(baseOpacity, 0); Scale(1, 0.05, easeIn); break;
+        }
+    }
+
+    /// <summary>Puts an element straight into the state an animation leaves it in (skipping ahead, or the self-test).</summary>
+    private static void Settle(SlideAnimation a, SlideElement el, FrameworkElement fe, (ScaleTransform S, RotateTransform R, TranslateTransform T) xf)
+    {
+        void Hold(DependencyObject o, DependencyProperty p, double v)
+        {
+            ((IAnimatable)o).BeginAnimation(p, null);
+            o.SetValue(p, v);
+        }
+        fe.OpacityMask = null;
+        var cat = Animations.Category(a.Effect);
+        if (cat != AnimCategory.Emphasis)
+        {
+            Hold(xf.T, TranslateTransform.XProperty, 0);
+            Hold(xf.T, TranslateTransform.YProperty, 0);
+            Hold(xf.S, ScaleTransform.ScaleXProperty, 1);
+            Hold(xf.S, ScaleTransform.ScaleYProperty, 1);
+            Hold(xf.R, RotateTransform.AngleProperty, el.Rotation);
+            Hold(fe, UIElement.OpacityProperty, cat == AnimCategory.Entrance ? el.Opacity : 0);
+            return;
+        }
+        switch (a.Effect)
+        {
+            case AnimEffect.GrowShrink:
+                Hold(xf.S, ScaleTransform.ScaleXProperty, 1.2);
+                Hold(xf.S, ScaleTransform.ScaleYProperty, 1.2);
+                break;
+            case AnimEffect.Transparency: Hold(fe, UIElement.OpacityProperty, el.Opacity * 0.45); break;
+            case AnimEffect.Spin: Hold(xf.R, RotateTransform.AngleProperty, el.Rotation); break;
         }
     }
 
