@@ -10,7 +10,20 @@ namespace SlideHawk.Views;
 public sealed partial class FormatPane
 {
     /// <summary>Shows the animation pane instead of the formatting cards.</summary>
-    public bool AnimationMode { get; set; }
+    public bool AnimationMode
+    {
+        get => _animMode;
+        set { _animMode = value; if (value) _commentMode = false; }
+    }
+    private bool _animMode;
+
+    /// <summary>Shows the comments pane instead of the formatting cards.</summary>
+    public bool CommentMode
+    {
+        get => _commentMode;
+        set { _commentMode = value; if (value) _animMode = false; }
+    }
+    private bool _commentMode;
 
     /// <summary>The animation picked in the pane, if any.</summary>
     public SlideAnimation? PickedAnimation { get; private set; }

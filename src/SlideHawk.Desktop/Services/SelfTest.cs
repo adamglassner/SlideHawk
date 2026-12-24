@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using SlideHawk.Models;
 using SlideHawk.Views;
@@ -70,6 +72,7 @@ public static class SelfTest
         await MediaTests(window);
         await OutlineAndTemplateTests(window);
         await InkAndZoomTests(window);
+        await ReviewTests(window);
 
         Lines.Add(_failures == 0 ? "ALL PASSED" : $"{_failures} FAILED");
         try { File.WriteAllLines(OutputFile!, Lines); } catch { /* nothing else we can do */ }
@@ -288,7 +291,7 @@ public static class SelfTest
                 string name = window.Doc.Pres.Title;
                 foreach (var module in ModuleCatalog.All)
                 {
-                    if (index > 0 && module.Key is not ("home" or "design" or "transitions" or "media" or "outline" or "animations")) continue;
+                    if (index > 0 && module.Key is not ("home" or "design" or "transitions" or "media" or "outline" or "animations" or "rehearse" or "share")) continue;
                     await Check($"{mode}: {module.Title} ({name})", async () =>
                     {
                         window.GoTo(module.Key, force: true);
@@ -778,6 +781,224 @@ public static class SelfTest
             show.Close();
             await Idle();
             doc.Undo();
+        });
+    }
+
+    // ===== 0.4: comments, links, footer, diagrams, accessibility, history, compare, rehearse =====
+
+    private static async Task ReviewTests(MainWindow window)
+    {
+        await Check("comments: add, reply, resolve, next, delete with the slide", async () =>
+        {
+            window.OpenSample(0);
+            await Idle();
+            var doc = window.Doc;
+            var p = doc.Pres;
+            var s2 = p.Slides[2];
+            var c = CommentOps.Add(doc, s2, s2.Elements.First(e => e.Role == "title"), "Can we shorten this?");
+            CommentOps.Reply(doc, c, "Done");
+            var c2 = CommentOps.Add(doc, p.Slides[4], null, "Check the numbers");
+            Expect(p.Comments.Count == 2 && c.Replies.Count == 1, "add and reply");
+            Expect(CommentOps.NextWithComments(p, p.Slides[0], 1) == s2 && CommentOps.NextWithComments(p, s2, 1) == p.Slides[4] && CommentOps.NextWithComments(p, p.Slides[4], 1) == s2, "next comment");
+            CommentOps.SetResolved(doc, c, true);
+            Expect(CommentOps.NextWithComments(p, p.Slides[4], 1) == p.Slides[4], "resolved comments are skipped");
+            var back = DocJson.Deserialize(DocJson.Serialize(p), p.Media);
+            Expect(back.Comments.Count == 2 && back.Comments[0].Replies.Count == 1 && back.Comments[0].Resolved, "comments don't survive saving");
+            window.OpenSlide(s2, "slides");
+            await Idle();
+            var view = (EditorView)window.CurrentPage!;
+            view.NewComment();
+            await Idle();
+            Expect(view.CommentsPaneVisible, "comments pane");
+            view.FormatPanel.ShowResolved = true;
+            view.FormatPanel.Show();
+            Expect(view.FormatPanel.CommentCards == 1, "the slide's comment isn't in the pane");
+            view.SetTab("Review");
+            view.ToggleCommentsPane();
+            SlideOps.Delete(doc, [p.Slides[4]]);
+            Expect(!p.Comments.Contains(c2) && p.Comments.Count == 1, "deleting a slide should delete its comments");
+            CommentOps.DeleteAll(doc);
+            Expect(p.Comments.Count == 0, "delete all");
+        });
+
+        await Check("links: slide links and actions work in the show", async () =>
+        {
+            window.OpenSample(2);
+            await Idle();
+            var doc = window.Doc;
+            var p = doc.Pres;
+            var title = p.Slides[0].Elements.First(e => e.Role == "title");
+            title.Link = "slide:" + p.Slides[5].Id;
+            var sub = p.Slides[0].Elements.FirstOrDefault(e => e.Role == "subtitle");
+            if (sub != null) sub.Link = Links.Last;
+            doc.Commit();
+            Expect(Links.Describe(title.Link, p).StartsWith("Slide 6"), "describe");
+            var show = window.Present(doc)!;
+            await Idle();
+            show.FollowLink(title.Link);
+            Expect(show.Current == p.Slides[5], "slide link");
+            show.FollowLink(Links.First);
+            Expect(show.Current == p.Slides[0], "first slide action");
+            show.FollowLink("https://example.com"); // opens nothing in the self-test
+            show.Close();
+            await Idle();
+            var back = PresentationFile.Load(Path.Combine(Temp, "links" + PresentationFile.Extension).Also(path => PresentationFile.Save(p, path)));
+            Expect(back.Slides[0].Elements.First(e => e.Role == "title").Link == title.Link, "links don't survive saving");
+        });
+
+        await Check("header & footer: numbers, date and text on slides", () =>
+        {
+            var deck = SampleDecks.Create()[3];
+            deck.Footer = new FooterSettings { SlideNumber = true, Date = true, ShowFooter = true, Text = "Confidential" };
+            var view = SlideRenderer.Render(deck.Slides[2]);
+            var footer = view.Children.OfType<Grid>().FirstOrDefault(g => g.Tag as string == "footer") ?? throw new InvalidOperationException("no footer");
+            var texts = footer.Children.OfType<TextBlock>().Select(t => t.Text).ToList();
+            Expect(texts.Contains("3") && texts.Contains("Confidential") && texts.Count == 3, $"footer shows: {string.Join(", ", texts)}");
+            Expect(SlideRenderer.Render(deck.Slides[0]).Children.OfType<Grid>().All(g => g.Tag as string != "footer"), "title slides skip the footer");
+            Expect(new SlidePlayer(deck.Slides[2], playMedia: false).VisualOf(deck.Slides[2].Elements[0].Id) != null, "the player still finds the elements with a footer");
+        });
+
+        await Check("insert: diagrams, text art, symbols and date", async () =>
+        {
+            window.NewPresentation();
+            window.GoTo("slides", force: true);
+            await Idle();
+            var view = (EditorView)window.CurrentPage!;
+            window.AddSlide();
+            await Idle();
+            view = (EditorView)window.CurrentPage!;
+            foreach (var kind in Enum.GetValues<DiagramKind>())
+            {
+                var shapes = view.InsertDiagram(kind, ["One", "Two", "Three", "Four", "Five"]);
+                Expect(shapes.Count >= 5, $"{kind}: {shapes.Count} shapes");
+                Expect(shapes.All(e => e.X >= -2 && e.Y >= -2 && e.X + e.W <= window.Doc.Pres.Width + 2 && e.Y + e.H <= window.Doc.Pres.Height + 2), $"{kind} goes off the slide");
+                view.Canvas.DeleteSelection();
+            }
+            for (int i = 0; i < EditorView.TextArtNames.Length; i++) view.InsertTextArt(i);
+            view.InsertTextHere("★");
+            view.InsertTextHere(EditorView.DateChoices(DateTime.Now).First(), 32);
+            Expect(view.Current.Elements.OfType<TextFrame>().Count(t => t.Name == "Text art") == EditorView.TextArtNames.Length, "text art");
+            Expect(view.Current.Elements.OfType<TextFrame>().Any(t => t.PlainText == "★"), "symbol");
+            Expect(SlideImages.Render(view.Current, 640).PixelWidth == 640, "render");
+            var shot = ScreenCapture.Capture();
+            Lines.Add($"      (screenshot {(shot == null ? "not available" : $"{shot.PixelWidth}x{shot.PixelHeight}")})");
+        });
+
+        await Check("accessibility checker finds and fixes problems", () =>
+        {
+            Expect(Math.Abs(A11yChecker.ContrastRatio(Colors.Black, Colors.White) - 21) < 0.01, "contrast math");
+            var p = SampleDecks.Create()[3];
+            var chart = p.Slides.SelectMany(s => s.Elements).OfType<ChartElement>().First();
+            chart.AltText = "";
+            var s0 = p.Slides[1];
+            var faint = SlideFactory.Text("", 100, 100, 400, 60, 20, color: "bg", text: "Hard to see");
+            s0.Elements.Add(faint);
+            var untitled = SlideFactory.Create(SlideLayout.Blank, p);
+            p.Slides.Add(untitled);
+            p.Renumber();
+            var issues = A11yChecker.Check(p);
+            Expect(issues.Any(i => i.Kind == A11yKind.AltText && i.Element == chart), "chart alt text");
+            Expect(issues.Any(i => i.Kind == A11yKind.Contrast && i.Element == faint), "contrast");
+            Expect(issues.Any(i => i.Kind == A11yKind.Title && i.Slide == untitled), "missing title");
+            chart.AltText = "Revenue by region";
+            Expect(!A11yChecker.Check(p).Any(i => i.Element == chart), "fixing alt text");
+        });
+
+        await Check("version history: saves, lists, restores", async () =>
+        {
+            window.OpenSample(1);
+            await Idle();
+            var doc = window.Doc;
+            var path = Path.Combine(Temp, "history" + PresentationFile.Extension);
+            var folder = VersionHistory.FolderFor(path);
+            try
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                FileDialogs.AutoAnswer = _ => path;
+                Expect(window.SaveAs(), "save");
+                int slides = doc.Pres.Slides.Count;
+                SlideOps.NewSlide(doc, doc.Pres.Slides[0]);
+                Expect(window.Save(), "second save");
+                Expect(VersionHistory.List(path).Count == 2, $"{VersionHistory.List(path).Count} versions");
+                Expect(VersionHistory.Snapshot(doc.Pres, path) == null, "an unchanged save shouldn't add a version");
+                var named = VersionHistory.Snapshot(doc.Pres, path, "Named");
+                Expect(named != null && VersionHistory.List(path).First().Label == "Named", "named version");
+                var oldest = VersionHistory.List(path).Last();
+                doc.ReplaceWith(PresentationFile.Load(oldest.Path));
+                Expect(doc.Pres.Slides.Count == slides, "restore");
+                doc.Undo();
+                Expect(doc.Pres.Slides.Count == slides + 1, "undo the restore");
+                window.GoTo("share", force: true);
+                await Idle();
+                Expect(((ShareView)window.CurrentPage!).VersionCount == 3, "Share page versions");
+            }
+            finally
+            {
+                FileDialogs.AutoAnswer = _ => null;
+                try { if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch { }
+            }
+        });
+
+        await Check("compare: finds changes and takes them", async () =>
+        {
+            window.OpenSample(0);
+            await Idle();
+            var doc = window.Doc;
+            var mine = doc.Pres;
+            var theirs = DocJson.Deserialize(DocJson.Serialize(mine), mine.Media).Renumber();
+            OutlineOps.SetTitle(theirs.Slides[1], "A new agenda title");
+            theirs.Slides[3].Notes = "Their notes";
+            var extra = SlideFactory.Create(SlideLayout.Content, theirs);
+            OutlineOps.SetTitle(extra, "Their new slide");
+            theirs.Slides.Insert(2, extra);
+            theirs.Slides.RemoveAt(theirs.Slides.Count - 1);
+            theirs.Renumber();
+            var path = Path.Combine(Temp, "theirs" + PresentationFile.Extension);
+            PresentationFile.Save(theirs, path);
+            window.CompareWithFile(path);
+            await Idle();
+            var share = (ShareView)window.CurrentPage!;
+            var diffs = share.LastCompare ?? throw new InvalidOperationException("no comparison");
+            Expect(diffs.Count(d => d.Kind == DiffKind.Changed) == 2, $"{diffs.Count(d => d.Kind == DiffKind.Changed)} changed");
+            Expect(diffs.Count(d => d.Kind == DiffKind.Added) == 1 && diffs.Count(d => d.Kind == DiffKind.Removed) == 1, "added and removed");
+            int before = mine.Slides.Count;
+            var loaded = PresentationFile.Load(path);
+            foreach (var d in Compare.Run(mine, loaded).Where(d => d.Kind != DiffKind.Same).ToList()) Compare.Apply(doc, loaded, d);
+            Expect(doc.Pres.Slides.Count == before, "apply all");
+            Expect(Compare.Run(doc.Pres, loaded).All(d => d.Kind == DiffKind.Same), "after taking everything they should match");
+        });
+
+        await Check("rehearse and record keep timings and narration", async () =>
+        {
+            Expect(Math.Abs(NarrationRecorder.WavSeconds(NarrationRecorder.SilentWav(2)) - 2) < 0.01, "wav length");
+            window.OpenSample(3);
+            await Idle();
+            var doc = window.Doc;
+            var p = doc.Pres;
+            var show = window.Present(doc, null, ShowMode.Rehearse)!;
+            show.AskToKeep = false;
+            await Idle();
+            show.AddTime(p.Slides[0], 12.4);
+            show.AddTime(p.Slides[1], 30);
+            Expect(show.Apply() >= 2, "apply rehearsal");
+            Expect(p.Slides[0].AdvanceAfter == 12 && p.Slides[1].AdvanceAfter == 30, "timings");
+            show.Close();
+            await Idle();
+            var rec = window.Present(doc, p.Slides[1], ShowMode.Record)!;
+            rec.AskToKeep = false;
+            await Idle();
+            rec.AddTime(p.Slides[1], 5);
+            rec.Takes[p.Slides[1].Id] = NarrationRecorder.SilentWav(1.5);
+            rec.Apply();
+            rec.Close();
+            await Idle();
+            var narration = Narration.Of(p.Slides[1]) ?? throw new InvalidOperationException("no narration");
+            Expect(Math.Abs(narration.Length - 1.5) < 0.05 && narration.AutoPlay && narration.HideDuringShow, "narration clip");
+            window.GoTo("rehearse", force: true);
+            await Idle();
+            Expect(((RehearseView)window.CurrentPage!).RowCount == p.Slides.Count, "Rehearse page");
+            var back = DocJson.Deserialize(DocJson.Serialize(p), p.Media);
+            Expect(Narration.Of(back.Slides[1]) != null, "narration survives saving");
         });
     }
 

@@ -45,6 +45,23 @@ public sealed class InsertView : UserControl
             (Ic.Star, "Star", "Five points", e => e.StartDrawing(nameof(ShapeKind.Star5))),
             (Ic.Shapes, "More shapes…", "Callouts, hearts, chevrons and more", e => e.ShowShapePicker()),
         ]));
+        root.Children.Add(Group("Diagrams", [
+            (Ic.ArrowRight, "Process", "Steps in a row", e => e.InsertDiagram(DiagramKind.Process)),
+            (Ic.Repeat, "Cycle", "Steps that go round", e => e.InsertDiagram(DiagramKind.Cycle)),
+            (Ic.Timeline, "Timeline", "Milestones along a line", e => e.InsertDiagram(DiagramKind.Timeline)),
+            (Ic.Diagram, "Hierarchy", "One on top, the rest below", e => e.InsertDiagram(DiagramKind.Hierarchy)),
+            (Ic.Triangle, "Pyramid", "Layers from top to bottom", e => e.InsertDiagram(DiagramKind.Pyramid)),
+            (Ic.Grid, "Cards", "Items in a grid of cards", e => e.InsertDiagram(DiagramKind.List)),
+        ]));
+        root.Children.Add(Group("Text and more", [
+            (Ic.TextEffects, "Text art", "Big bold styled text", e => e.InsertTextArt(0)),
+            (Ic.Screenshot, "Screenshot", "A picture of your screen", e => e.InsertScreenshot()),
+            (Ic.Link, "Link", "On what's selected: web, email, file or slide", e => e.EditLink()),
+            (Ic.Footer, "Header & footer", "Slide numbers, date and footer", e => e.EditHeaderFooter()),
+            (Ic.CalendarDate, "Today's date", DateTime.Today.ToString("MMMM d, yyyy"), e => e.InsertTextHere(DateTime.Today.ToString("MMMM d, yyyy"), 32)),
+            (Ic.Comment, "Comment", "A note on this slide", e => e.NewComment()),
+            (Ic.MicRecord, "Narration", "Record your voice slide by slide", e => MainWindow.Instance?.Present(e.Doc, e.Current, ShowMode.Record)),
+        ]));
         root.Children.Add(Group("Charts", [
             (Ic.Chart, "Column", "Compare values side by side", e => e.InsertChart(ChartKind.Column)),
             (Ic.HBarChart, "Bar", "Long labels read better", e => e.InsertChart(ChartKind.Bar)),
@@ -90,9 +107,9 @@ public sealed class InsertView : UserControl
 
         // Later
         var soon = new StackPanel();
-        soon.Children.Add(Ui.CardHeader(Ic.Clock, "Coming next", "0.4 and later"));
+        soon.Children.Add(Ui.CardHeader(Ic.Clock, "Coming later"));
         var soonWrap = new WrapPanel();
-        foreach (var (glyph, name) in new[] { (Ic.Record, "Screen recording"), (Ic.Mic, "Recorded narration"), (Ic.Layer, "SmartArt-style diagrams"), (Ic.TextEffects, "Equations"), (Ic.BarChart, "Charts linked to GridHawk"), (Ic.Images, "Pictures from ShutterHawk") })
+        foreach (var (glyph, name) in new[] { (Ic.Record, "Screen recording"), (Ic.Symbols, "Equations"), (Ic.BarChart, "Charts linked to GridHawk"), (Ic.Images, "Pictures from ShutterHawk") })
             soonWrap.Children.Add(Ui.Chip(name, glyph).Also(c => c.Margin = new Thickness(0, 0, 8, 8)));
         soon.Children.Add(soonWrap);
         root.Children.Add(Ui.Card(soon));

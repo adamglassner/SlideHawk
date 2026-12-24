@@ -179,6 +179,7 @@ public partial class MainWindow : Window
             Doc.Pres.Edited = DateTime.Now;
             if (string.IsNullOrWhiteSpace(Doc.Pres.Author)) Doc.Pres.Author = App.Settings.Author;
             PresentationFile.Save(Doc.Pres, path);
+            try { VersionHistory.Snapshot(Doc.Pres, path); } catch { /* history is a convenience */ }
             Doc.MarkSaved(path);
             App.Settings.AddRecent(path);
             DeleteRecovery();
@@ -372,6 +373,8 @@ public partial class MainWindow : Window
             "outline" => new OutlineView(Doc, slide),
             "animations" => new AnimationsView(Doc),
             "templates" => new TemplatesView(),
+            "rehearse" => new RehearseView(Doc),
+            "share" => new ShareView(Doc),
             "settings" => new SettingsView(),
             _ => new ComingSoonView(module),
         };
@@ -399,6 +402,13 @@ public partial class MainWindow : Window
         _pendingSlide = slide;
         _pendingEditorAction = action;
         GoTo("slides", force: true);
+    }
+
+    /// <summary>Opens Share &amp; review and compares the open presentation with another file.</summary>
+    public void CompareWithFile(string? path = null)
+    {
+        GoTo("share", force: true);
+        (CurrentPage as ShareView)?.CompareWith(path);
     }
 
     /// <summary>Starts a new, unsaved presentation from a template.</summary>
@@ -437,7 +447,7 @@ public partial class MainWindow : Window
     public void SetCurrentSlide(Slide? slide) => CurrentSlideId = slide?.Id;
 
     /// <summary>Plays the slide show full screen, from <paramref name="from"/> or from the first slide.</summary>
-    public SlideShowWindow? Present(DocumentSession doc, Slide? from = null)
+    public SlideShowWindow? Present(DocumentSession doc, Slide? from = null, ShowMode mode = ShowMode.Normal)
     {
         CommitPendingEdits();
         if (doc.Pres.Slides.Count == 0 || doc.Pres.Slides.All(s => s.Hidden) && from == null)
@@ -446,13 +456,13 @@ public partial class MainWindow : Window
             return null;
         }
         var start = from ?? doc.Pres.Slides.FirstOrDefault(s => !s.Hidden) ?? doc.Pres.Slides[0];
-        var show = new SlideShowWindow(doc.Pres, start) { Owner = this, Doc = doc };
+        var show = new SlideShowWindow(doc.Pres, start, mode) { Owner = this, Doc = doc };
         show.Closed += (_, _) =>
         {
             if (show.LastSlide != null && doc == Doc)
             {
                 CurrentSlideId = show.LastSlide.Id;
-                if (CurrentPage is EditorView or SorterView or PresenterView) GoTo(_currentKey!, force: true);
+                if (CurrentPage is EditorView or SorterView or PresenterView or RehearseView) GoTo(_currentKey!, force: true);
             }
             Activate();
         };
@@ -518,7 +528,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("SidebarButton"), Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(14, 8, 14, 8), ToolTip = tooltip,
         };
-        if (current && _currentKey is "slides" or "sorter" or "presenter" or "design" or "transitions" or "media" or "outline" or "animations") b.SetResourceReference(BackgroundProperty, "Brush.SidebarSelected");
+        if (current && _currentKey is "slides" or "sorter" or "presenter" or "design" or "transitions" or "media" or "outline" or "animations" or "rehearse" or "share") b.SetResourceReference(BackgroundProperty, "Brush.SidebarSelected");
         System.Windows.Automation.AutomationProperties.SetName(b, name);
         b.Click += (_, _) => click();
         return b;
@@ -639,14 +649,14 @@ public partial class MainWindow : Window
     {
         if (CurrentPage is EditorView ed) ed.Undo();
         else if (!Doc.Undo()) return;
-        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView)) GoTo(_currentKey ?? "home", force: true);
+        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView or RehearseView or ShareView)) GoTo(_currentKey ?? "home", force: true);
     }
 
     public void Redo()
     {
         if (CurrentPage is EditorView ed) ed.Redo();
         else if (!Doc.Redo()) return;
-        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView)) GoTo(_currentKey ?? "home", force: true);
+        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView or RehearseView or ShareView)) GoTo(_currentKey ?? "home", force: true);
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)

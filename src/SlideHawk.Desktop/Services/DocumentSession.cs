@@ -74,6 +74,11 @@ public sealed class DocumentSession
     {
         Pres.Renumber();
         foreach (var s in Pres.Slides) if (s.Animations.Count > 0) Animations.Prune(s);
+        if (Pres.Comments.Count > 0)
+        {
+            var ids = Pres.Slides.Select(s => s.Id).ToHashSet();
+            Pres.Comments.RemoveAll(c => !ids.Contains(c.SlideId));
+        }
         var json = DocJson.Serialize(Pres);
         if (json == _state) { Changed?.Invoke(slideId); return; }
         _undo.Add(_state);
@@ -111,6 +116,20 @@ public sealed class DocumentSession
         Pres = DocJson.Deserialize(_state, media);
         // Pictures added later and then undone are still kept, so redo can bring them back.
         foreach (var (id, m) in media) Pres.Media.TryAdd(id, m);
+        SetDirty(true);
+        Reloaded?.Invoke();
+    }
+
+    /// <summary>Replaces the whole presentation (restoring an earlier version) as one undo step.</summary>
+    public void ReplaceWith(Presentation other)
+    {
+        var media = Pres.Media;
+        _undo.Add(_state);
+        if (_undo.Count > MaxUndo) _undo.RemoveAt(0);
+        _redo.Clear();
+        Pres = DocJson.Deserialize(DocJson.Serialize(other), other.Media).Renumber();
+        foreach (var (id, m) in media) Pres.Media.TryAdd(id, m);
+        _state = DocJson.Serialize(Pres);
         SetDirty(true);
         Reloaded?.Invoke();
     }

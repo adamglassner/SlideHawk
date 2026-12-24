@@ -4,7 +4,7 @@
 
 A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk suite. It does the same job as Microsoft PowerPoint: build slide decks with themes and layouts, write speaker notes, rehearse in Presenter view and play the slide show full screen. It uses Bytehawk's Hawkline look (the same left sidebar as GuardHawk, LedgerHawk, NoteHawk and PlanHawk).
 
-> **0.3.0:** animations, Morph, video and sound, Outline view, templates, and pen, laser and zoom in the slide show, on top of 0.2's editor, `.pptx` files, PDF export and printing. Rehearsing, recording and review are still marked **coming soon** (0.4).
+> **0.4.0:** rehearse and record narration, comments, version history, compare, an accessibility checker, diagrams, links and header & footer, on top of animations, Morph, video and sound, Outline view, templates, `.pptx` files, PDF export and printing.
 
 ## What it does
 
@@ -20,13 +20,16 @@ A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk s
 - **Morph:** things on both slides glide into place.
 - **Video and sound:** insert, trim, loop, play automatically or on click, background music across slides.
 - **Outline view and templates:** write the deck as an outline (import and export text or Markdown), and start from built-in templates or your own.
+- **Rehearse & record:** keep each slide's time, record narration slide by slide, and let the show run by itself.
+- **Review:** comments with replies, version history, compare with another presentation, and an accessibility checker with quick fixes.
+- **More to insert:** diagrams, text art, screenshots, links, symbols, the date, and slide numbers and footers.
 - **Present:** full screen from the start (F5) or the current slide (Shift+F5), hidden slides skipped, automatic timings, black or white screen (B / W), type a number and Enter to jump, Esc to end; pen, highlighter, eraser, laser pointer and zoom, and keep your ink afterwards. Presenter view with the next slide, notes and a timer.
 - **Slide Sorter, Insert gallery, Home** with recent files, samples and themes, and **Settings** for spelling, guides, grid, defaults for new presentations, recovery, slide show and export quality.
 - Light and dark mode.
 
 ## Coming next
 
-- **0.4:** rehearse timings and record narration, comments, version history, compare, accessibility checker, the rest of Insert.
+- Exporting a narrated show to video, live captions, equations and co-authoring through SlideHawk Server are planned for later releases.
 
 ## Run it
 

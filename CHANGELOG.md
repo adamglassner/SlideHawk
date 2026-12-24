@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 (2026-12-24)
+
+Rehearse and record, comments and review, version history, compare, the accessibility checker, and the rest of Insert.
+
+- **Rehearse:** present with a timer showing this slide's time and the total, pause or start a slide over, and keep each slide's time so the show runs by itself. Slide Show › Use timings turns that on or off.
+- **Record:** the same, while recording your voice on each slide with your microphone. Narration plays by itself in the show. Record from the beginning or from any slide, and clear narration or timings per slide or for everything.
+- **Rehearse & record page:** every slide's timing and narration at a glance, with total length, listening, re-recording and clearing.
+- **Comments:** comment on a slide or on one thing on it, reply, resolve and reopen, and step through slides with open comments. Comment markers on the slide, a comments pane, and every comment in the presentation on the Share & review page.
+- **Accessibility checker:** finds pictures, charts and videos without alt text, slides without titles, repeated titles, hard-to-read text colors, small text and tables without header rows, with one-click fixes (type the alt text or title right there).
+- **Version history:** a copy is kept each time you save (the last 40), plus named versions. Open a copy of any version, compare with it, or restore it (you can undo that).
+- **Compare:** compare with another presentation or an earlier version and see which slides changed, were added or are only in yours, with what changed on each. Take their version of a slide, add their new slides, or take everything.
+- **Insert:** diagrams made of editable shapes (process, cycle, timeline, hierarchy, pyramid, cards; built from a text box's lines), text art, screenshots, links (web, email, file, another slide or an action like "next slide"; Ctrl+K), symbols, date and time, and header & footer (slide numbers, date and footer text on every slide).
+- Links work when you click them in the slide show, and the pointer turns into a hand over them.
+
+## 0.3.2 (2026-12-24)
+
+- Clicking through animations quickly finishes the one playing cleanly before starting the next.
+- Animation number tags stay on screen for things at the very left edge of a slide.
+- The astronomy sample's Morph slide moves its accent line with the title.
+
 ## 0.3.1 (2026-12-24)
 
 Polish after looking at 0.3.0's screenshots.

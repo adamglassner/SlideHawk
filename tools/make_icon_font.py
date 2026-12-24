@@ -52,6 +52,8 @@ ICONS = [
     ('ArrowDown', 'arrow_down'), ('Animation', 'star_emphasis'), ('Entrance', 'arrow_enter'), ('Emphasis', 'flash'), ('Exit', 'eye_off'),
     ('Repeat', 'arrow_repeat_all'), ('Mute', 'speaker_mute'), ('VideoClip', 'video_clip'), ('Tap', 'tap_single'), ('Timeline', 'timeline'),
     ('BookOpen', 'book_open'), ('OutlineTree', 'text_bullet_list_tree'), ('PenSparkle', 'pen_sparkle'), ('Morph', 'shape_union'), ('Maximize', 'arrow_maximize'),
+    ('Send', 'send'), ('Link', 'link'), ('Symbols', 'symbols'), ('Diagram', 'diagram'), ('Screenshot', 'screenshot'), ('Footer', 'document_footer'),
+    ('Compare', 'branch_compare'), ('Flag', 'flag'), ('Shield', 'shield_checkmark'), ('RecordStop', 'record_stop'), ('MicRecord', 'mic_record'), ('CalendarDate', 'calendar_date'),
 ]
 CP = {name: 0xE000 + i for i, (name, _) in enumerate(ICONS)}
 

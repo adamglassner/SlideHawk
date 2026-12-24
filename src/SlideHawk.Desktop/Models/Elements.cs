@@ -32,6 +32,8 @@ public abstract class SlideElement
     public string AltText { get; set; } = "";
     /// <summary>Ties copies of an element on duplicated slides together, so Morph moves it from one slide to the next.</summary>
     public string? MorphKey { get; set; }
+    /// <summary>Clicking it in the slide show opens this: a web address, "mailto:", a file, or "slide:…" (see <see cref="Links"/>).</summary>
+    public string? Link { get; set; }
 
     [JsonIgnore] public string MorphId => MorphKey ?? Id;
 
@@ -243,8 +245,10 @@ public sealed class MediaClip : SlideElement
     /// <summary>Length in seconds, when known.</summary>
     public double Length { get; set; }
     public double CornerRadius { get; set; }
+    /// <summary>Recorded narration for the slide (played automatically, icon hidden, replaced when re-recorded).</summary>
+    public bool IsNarration { get; set; }
 
-    [JsonIgnore] public override string KindName => Kind == MediaKind.Video ? "Video" : "Audio";
+    [JsonIgnore] public override string KindName => IsNarration ? "Narration" : Kind == MediaKind.Video ? "Video" : "Audio";
 }
 
 public sealed class TableElement : SlideElement
