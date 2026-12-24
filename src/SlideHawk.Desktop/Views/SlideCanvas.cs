@@ -158,11 +158,42 @@ public sealed class SlideCanvas : Grid
     ];
 
     /// <summary>Selection outlines, resize handles and the rotate handle.</summary>
+    /// <summary>Shows the click number of each animation next to its element (on the Animations tab, as in PowerPoint).</summary>
+    public bool ShowAnimationTags
+    {
+        get => _showAnimTags;
+        set { _showAnimTags = value; DrawAdorners(); }
+    }
+    private bool _showAnimTags;
+
     public void DrawAdorners()
     {
         _adorn.Children.Clear();
         double k = 1 / Math.Max(0.05, ScreenScale);
         var accent = (Brush)Application.Current.FindResource("Brush.Accent");
+        if (_showAnimTags && Slide.Animations.Count > 0)
+        {
+            var numbers = Animations.ClickNumbers(Slide);
+            foreach (var group in Slide.Animations.GroupBy(a => a.ElementId))
+            {
+                var el = Slide.Elements.FirstOrDefault(e => e.Id == group.Key);
+                if (el == null) continue;
+                var row = new StackPanel { Orientation = Orientation.Horizontal, IsHitTestVisible = false };
+                foreach (var a in group)
+                {
+                    var tag = new Border
+                    {
+                        MinWidth = 20 * k, Height = 20 * k, CornerRadius = new CornerRadius(4 * k), Margin = new Thickness(0, 0, 3 * k, 0), Padding = new Thickness(4 * k, 0, 4 * k, 0),
+                        Background = Animations.Category(a.Effect) switch { AnimCategory.Entrance => new SolidColorBrush(Color.FromRgb(46, 150, 80)), AnimCategory.Emphasis => new SolidColorBrush(Color.FromRgb(214, 150, 20)), _ => new SolidColorBrush(Color.FromRgb(200, 60, 50)) },
+                        Child = new TextBlock { Text = numbers.GetValueOrDefault(a.Id).ToString(), Foreground = Brushes.White, FontSize = 12 * k, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                    };
+                    row.Children.Add(tag);
+                }
+                Canvas.SetLeft(row, el.X - 26 * k);
+                Canvas.SetTop(row, el.Y);
+                _adorn.Children.Add(row);
+            }
+        }
         foreach (var e in _sel)
         {
             var box = new Canvas { Width = Math.Max(1, e.W), Height = Math.Max(1, e.H), RenderTransformOrigin = new Point(0.5, 0.5) };

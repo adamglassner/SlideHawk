@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 (2026-12-24)
+
+Animations, Morph, video and sound, Outline, Templates, and drawing in the slide show.
+
+- **Animations:** 22 effects (entrance: appear, fade, fly in, float in, wipe, zoom, grow & turn, bounce, swivel; emphasis: pulse, teeter, spin, grow/shrink, transparency, color pulse; exit: disappear, fade, fly, float, wipe, zoom, shrink). Each starts on a click, with the previous one or after it, with its own duration, delay, direction and repeats. The Animations tab has the gallery, effect options, Add animation, the Animation Painter, Build slide and Preview; the animation pane lists every animation in click order to reorder, change or remove; numbered tags on the slide show what plays when.
+- **Animations page:** every slide's animations at once, build every slide in one go, or clear them.
+- **Morph:** things that appear on both slides glide, grow, turn and fade into place. Duplicate a slide, change the copy, and give it the Morph transition. The astronomy sample has one.
+- **Video and sound:** insert MP4, WMV, AVI or MOV videos and MP3, WAV, WMA or M4A sounds (Insert tab, Insert page, or drag them in). Poster frames, play automatically or on click, loop, trim, volume, rounded corners, background music that plays across slides, and a hidden sound icon. They play in the slide show and in a preview window while editing.
+- **Outline view:** every slide's title and bullets as text. Tab and Shift+Tab change levels, Ctrl+Enter adds a slide; import an outline from a text or Markdown file or the clipboard, and export it.
+- **Templates:** five new built-in templates (pitch deck, project status, lesson, photo album, team meeting) plus the samples, and your own: save any presentation as a template, then start from it, change it or delete it.
+- **Slide show:** pen, highlighter, eraser and laser pointer (Ctrl+P, Ctrl+I, Ctrl+E, Ctrl+L), six pen colors, E to erase, zoom into the slide (Z, Ctrl+wheel, + and −), and a toolbar that appears when you move the mouse. When the show ends you can keep your ink on the slides. Presenter view starts the show with the pen, laser or zoom.
+- PowerPoint files keep everything as before; videos and sounds are saved into them as pictures, and animations aren't written to .pptx yet.
+
 ## 0.2.1 (2026-12-22)
 
 Polish after looking at 0.2.0's screenshots.

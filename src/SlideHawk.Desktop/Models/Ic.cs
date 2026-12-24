@@ -164,4 +164,24 @@ public static class Ic
     public const string Eyedropper = "\uE09D"; // eyedropper
     public const string Next = "\uE09E"; // arrow_next
     public const string Previous = "\uE09F"; // arrow_previous
+    public const string Highlighter = "\uE0A0"; // highlight
+    public const string Eraser = "\uE0A1"; // eraser
+    public const string Laser = "\uE0A2"; // target
+    public const string Audio = "\uE0A3"; // music_note_2
+    public const string ArrowUp = "\uE0A4"; // arrow_up
+    public const string ArrowDown = "\uE0A5"; // arrow_down
+    public const string Animation = "\uE0A6"; // star_emphasis
+    public const string Entrance = "\uE0A7"; // arrow_enter
+    public const string Emphasis = "\uE0A8"; // flash
+    public const string Exit = "\uE0A9"; // eye_off
+    public const string Repeat = "\uE0AA"; // arrow_repeat_all
+    public const string Mute = "\uE0AB"; // speaker_mute
+    public const string VideoClip = "\uE0AC"; // video_clip
+    public const string Tap = "\uE0AD"; // tap_single
+    public const string Timeline = "\uE0AE"; // timeline
+    public const string BookOpen = "\uE0AF"; // book_open
+    public const string OutlineTree = "\uE0B0"; // text_bullet_list_tree
+    public const string PenSparkle = "\uE0B1"; // pen_sparkle
+    public const string Morph = "\uE0B2"; // shape_union
+    public const string Maximize = "\uE0B3"; // arrow_maximize
 }

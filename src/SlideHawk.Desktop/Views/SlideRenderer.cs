@@ -180,8 +180,52 @@ public static class SlideRenderer
         PictureElement pic => PictureBox(pic, t, p, editing),
         TableElement tb => Table(tb, t),
         ChartElement ch => Chart(ch, t),
+        MediaClip m => MediaBox(m, t, p),
         _ => new Grid(),
     };
+
+    // ----- Video and sound -----
+
+    private static FrameworkElement MediaBox(MediaClip m, DeckTheme t, Presentation p)
+    {
+        var grid = new Grid();
+        var iconFont = (FontFamily)Application.Current.FindResource("IconFont");
+        if (m.Kind == MediaKind.Audio)
+        {
+            double d = Math.Min(m.W, m.H);
+            var circle = new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d / 2), Background = Paint("accent", t), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            circle.Child = new TextBlock { Text = Ic.Speaker, FontFamily = iconFont, FontSize = d * 0.5, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            grid.Children.Add(circle);
+            return grid;
+        }
+        var holder = new Border { ClipToBounds = true, CornerRadius = new CornerRadius(m.CornerRadius), Background = new SolidColorBrush(Color.FromRgb(18, 18, 22)) };
+        double radius = m.CornerRadius;
+        if (radius > 0) holder.SizeChanged += (_, e) => holder.Clip = new RectangleGeometry(new Rect(e.NewSize), radius, radius);
+        var inner = new Grid();
+        if (Picture(p, m.PosterId) is BitmapSource poster)
+            inner.Children.Add(new Image { Source = poster, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        else
+        {
+            inner.Children.Add(new Rectangle { Fill = new LinearGradientBrush(Color.FromRgb(40, 40, 52), Color.FromRgb(14, 14, 20), 90) });
+            inner.Children.Add(new TextBlock
+            {
+                Text = string.IsNullOrEmpty(m.FileName) ? "Video" : m.FileName, Foreground = new SolidColorBrush(Color.FromArgb(190, 255, 255, 255)),
+                FontSize = Math.Max(11, m.H * 0.05), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(12, 0, 12, m.H * 0.08), TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+        }
+        double b = Math.Max(24, Math.Min(m.W, m.H) * 0.22);
+        var play = new Border
+        {
+            Width = b, Height = b, CornerRadius = new CornerRadius(b / 2), Background = new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Tag = "play-badge",
+            Child = new TextBlock { Text = Ic.Play, FontFamily = iconFont, FontSize = b * 0.45, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(b * 0.06, 0, 0, 0) },
+        };
+        inner.Children.Add(play);
+        holder.Child = inner;
+        grid.Children.Add(holder);
+        return grid;
+    }
 
     // ----- Text -----
 

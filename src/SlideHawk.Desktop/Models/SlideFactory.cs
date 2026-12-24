@@ -230,6 +230,7 @@ public static class SlideFactory
         var json = System.Text.Json.JsonSerializer.Serialize<SlideElement>(e, Services.DocJson.Options);
         var copy = System.Text.Json.JsonSerializer.Deserialize<SlideElement>(json, Services.DocJson.Options)!;
         copy.Id = Ids.New();
+        copy.MorphKey = null;
         return copy;
     }
 
@@ -238,7 +239,20 @@ public static class SlideFactory
         var json = System.Text.Json.JsonSerializer.Serialize(s, Services.DocJson.Options);
         var copy = System.Text.Json.JsonSerializer.Deserialize<Slide>(json, Services.DocJson.Options)!;
         copy.Id = Ids.New();
-        foreach (var e in copy.Elements) e.Id = Ids.New();
+        var map = new Dictionary<string, string>();
+        foreach (var e in copy.Elements)
+        {
+            e.MorphKey ??= e.Id;
+            var id = Ids.New();
+            map[e.Id] = id;
+            e.Id = id;
+        }
+        foreach (var a in copy.Animations)
+        {
+            a.Id = Ids.New();
+            if (map.TryGetValue(a.ElementId, out var n)) a.ElementId = n;
+        }
+        Animations.Prune(copy);
         return copy;
     }
 }

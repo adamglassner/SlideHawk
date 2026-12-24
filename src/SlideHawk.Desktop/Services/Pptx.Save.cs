@@ -140,6 +140,13 @@ public static partial class Pptx
                         var asPic = new PictureElement { X = ch.X, Y = ch.Y, W = ch.W, H = ch.H, Rotation = ch.Rotation, Name = string.IsNullOrEmpty(ch.Name) ? "Chart" : ch.Name, AltText = string.IsNullOrEmpty(ch.AltText) ? ChartDescription(ch) : ch.AltText, Fit = PictureFit.Stretch };
                         sb.Append(PictureXml(asPic, id, crid, t, png, false));
                         break;
+                    case MediaClip mc:
+                        // Videos and sounds go into PowerPoint files as their poster picture for now
+                        var mpng = SlideImages.Png(SlideImages.RenderElement(mc, p, 1));
+                        var mrid = rels.Add("image", "../media/" + Path.GetFileName(AddImage(mpng, ".png")));
+                        var mpic = new PictureElement { X = mc.X, Y = mc.Y, W = mc.W, H = mc.H, Rotation = mc.Rotation, Name = mc.DisplayName, AltText = string.IsNullOrEmpty(mc.AltText) ? $"{mc.KindName}: {mc.FileName}" : mc.AltText, Fit = PictureFit.Stretch };
+                        sb.Append(PictureXml(mpic, id, mrid, t, mpng, false));
+                        break;
                 }
             }
             sb.Append("</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>");

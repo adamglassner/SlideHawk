@@ -32,6 +32,8 @@ public sealed class InsertView : UserControl
             (Ic.ImageAdd, "Picture", "From your PC (PNG, JPEG, GIF, BMP, TIFF)", e => e.InsertPicture()),
             (Ic.Table, "Table", "Pick rows and columns, then type", e => e.InsertTable()),
             (Ic.Emoji, "Icon", "Hundreds of line icons in your accent color", e => e.InsertIcon()),
+            (Ic.Video, "Video", "MP4, WMV, AVI or MOV from your PC", e => e.InsertVideo()),
+            (Ic.Audio, "Audio", "Music or a sound: MP3, WAV, WMA, M4A", e => e.InsertAudio()),
         ]));
         root.Children.Add(Group("Shapes", [
             (Ic.Square, "Rectangle", "Drag to draw", e => e.StartDrawing(nameof(ShapeKind.Rectangle))),
@@ -88,9 +90,9 @@ public sealed class InsertView : UserControl
 
         // Later
         var soon = new StackPanel();
-        soon.Children.Add(Ui.CardHeader(Ic.Clock, "Coming next", "0.3 – 0.4"));
+        soon.Children.Add(Ui.CardHeader(Ic.Clock, "Coming next", "0.4 and later"));
         var soonWrap = new WrapPanel();
-        foreach (var (glyph, name) in new[] { (Ic.Video, "Video"), (Ic.Mic, "Audio"), (Ic.Record, "Screen recording"), (Ic.Layer, "SmartArt-style diagrams"), (Ic.TextEffects, "Equations"), (Ic.BarChart, "Charts linked to GridHawk"), (Ic.Images, "Pictures from ShutterHawk") })
+        foreach (var (glyph, name) in new[] { (Ic.Record, "Screen recording"), (Ic.Mic, "Recorded narration"), (Ic.Layer, "SmartArt-style diagrams"), (Ic.TextEffects, "Equations"), (Ic.BarChart, "Charts linked to GridHawk"), (Ic.Images, "Pictures from ShutterHawk") })
             soonWrap.Children.Add(Ui.Chip(name, glyph).Also(c => c.Margin = new Thickness(0, 0, 8, 8)));
         soon.Children.Add(soonWrap);
         root.Children.Add(Ui.Card(soon));

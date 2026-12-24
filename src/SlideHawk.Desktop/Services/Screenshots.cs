@@ -74,6 +74,20 @@ public static class Screenshots
             await Capture(window, $"{n++:00}-presenter-astronomy-{m}");
             window.GoTo("design", force: true);
             await Capture(window, $"{n++:00}-design-astronomy-{m}");
+            window.GoTo("outline", force: true);
+            await Capture(window, $"{n++:00}-outline-astronomy-{m}");
+            window.GoTo("animations", force: true);
+            await Capture(window, $"{n++:00}-animations-astronomy-{m}");
+            var rocky = window.Doc.Pres.Slides.FirstOrDefault(s => s.Animations.Count > 0) ?? window.Doc.Pres.Slides[0];
+            window.WithSlideEditor(rocky, e => { e.SetTab("Animations"); if (!e.AnimationPaneVisible) e.ToggleAnimationPane(); });
+            await Capture(window, $"{n++:00}-slides-animation-pane-{m}");
+            if (window.CurrentPage is EditorView ae && ae.Current.Elements.FirstOrDefault(e => e.Role == "body") is SlideElement body)
+            {
+                ae.Canvas.Select(body);
+                await Capture(window, $"{n++:00}-slides-animations-tab-{m}");
+            }
+            window.GoTo("templates", force: true);
+            await Capture(window, $"{n++:00}-templates-{m}");
         }
         App.ApplyTheme(AppTheme.Light);
 
@@ -90,6 +104,30 @@ public static class Screenshots
                 await Capture(show, $"slide-{d + 1}-{i + 1:00}");
             }
             show.Close();
+        }
+
+        // Ink, the laser and the show toolbar
+        try
+        {
+            window.OpenSample(2);
+            var show = window.Present(window.Doc, window.Doc.Pres.Slides[4]);
+            if (show != null)
+            {
+                show.SetTool(ShowTool.Pen);
+                show.AddStroke(new Point(420, 300), new Point(560, 250), new Point(760, 330), new Point(900, 290));
+                show.SetPenColor(SlideShowWindow.PenColors[1]);
+                show.AddStroke(new Point(300, 520), new Point(700, 540));
+                show.ShowToolbarForScreenshot();
+                await Capture(show, "show-ink-toolbar");
+                show.Ink.Clear();
+                show.EraseAllInk();
+                show.Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            _failures++;
+            File.WriteAllText(Path.Combine(OutputFolder!, "show-ink.error.txt"), ex.ToString());
         }
 
         // A PowerPoint round trip of the first sample, so the import can be checked by eye

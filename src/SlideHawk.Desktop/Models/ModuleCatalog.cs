@@ -38,7 +38,7 @@ public static class ModuleCatalog
         Presenter,
         new()
         {
-            Key = "outline", Title = "Outline", Glyph = Ic.Outline,
+            Key = "outline", Title = "Outline", Glyph = Ic.Outline, IsComingSoon = false,
             Tagline = "Write the whole presentation as an outline of titles and bullets.",
             Description = "Type your talk as an outline: every top-level line becomes a slide title and the lines under it become its bullets. Paste an outline from WriteHawk or NoteHawk and SlideHawk builds the slides for you.",
             PrimaryAction = "New outline",
@@ -94,7 +94,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "animations", Title = "Animations", Glyph = Ic.Sparkle,
+            Key = "animations", Title = "Animations", Glyph = Ic.Sparkle, IsComingSoon = false,
             Tagline = "Bring text, pictures and charts onto a slide one by one.",
             Description = "Add entrance, emphasis, exit and motion path animations to anything on a slide, then order them in the animation pane. Build bullet points one at a time or reveal a chart series by series.",
             PrimaryAction = "Add animation",
@@ -132,7 +132,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "templates", Title = "Templates", Glyph = Ic.Template,
+            Key = "templates", Title = "Templates", Glyph = Ic.Template, IsComingSoon = false,
             Tagline = "Start from a finished deck for pitches, lessons, reports and events.",
             Description = "Ready-made presentations with real layouts for business reviews, pitch decks, lessons, photo albums, weddings and family events. Save any presentation as your own template.",
             PrimaryAction = "New from template",

@@ -139,6 +139,11 @@ public sealed class PresenterView : UserControl
         return dock;
     }
 
+    private void PresentWith(ShowTool tool)
+    {
+        if (MainWindow.Instance?.Present(Doc, Current) is SlideShowWindow show) show.SetTool(tool);
+    }
+
     private FrameworkElement BottomBar()
     {
         var dock = new DockPanel();
@@ -147,9 +152,9 @@ public sealed class PresenterView : UserControl
         nav.Children.Add(NavButton(Ic.ChevronRight, "Next slide", Next).Also(b => b.Margin = new Thickness(8, 0, 18, 0)));
         nav.Children.Add(Ui.Separator());
         nav.Children.Add(EditorView.SmallButton(Ic.Slide, "Edit this slide", () => MainWindow.Instance?.OpenSlide(Current, "slides")));
-        nav.Children.Add(Ui.ToolButton("The pen (coming in 0.3)", Ic.Pen, "Pen (coming in 0.3)"));
-        nav.Children.Add(Ui.ToolButton("The laser pointer (coming in 0.3)", Ic.Cursor, "Laser pointer (coming in 0.3)"));
-        nav.Children.Add(Ui.ToolButton("Zooming into the slide (coming in 0.3)", Ic.ZoomIn, "Zoom into the slide (coming in 0.3)"));
+        nav.Children.Add(EditorView.SmallButton(Ic.Pen, "Present from here with the pen (Ctrl+P in the show)", () => PresentWith(ShowTool.Pen)));
+        nav.Children.Add(EditorView.SmallButton(Ic.Laser, "Present from here with the laser pointer (Ctrl+L in the show)", () => PresentWith(ShowTool.Laser)));
+        nav.Children.Add(EditorView.SmallButton(Ic.ZoomIn, "Present from here and zoom into the slide (Z in the show)", () => PresentWith(ShowTool.Zoom)));
         DockPanel.SetDock(nav, Dock.Top);
         dock.Children.Add(nav);
         _progress.Margin = new Thickness(0, 12, 0, 0);

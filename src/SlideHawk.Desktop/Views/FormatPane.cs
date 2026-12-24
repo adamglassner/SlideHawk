@@ -14,7 +14,7 @@ namespace SlideHawk.Views;
 /// section). With items selected it shows their size and position, fill and outline, text options, and the picture,
 /// table or chart settings. Every change is one undo step.
 /// </summary>
-public sealed class FormatPane : ScrollViewer
+public sealed partial class FormatPane : ScrollViewer
 {
     private readonly EditorView _editor;
     private SlideCanvas Canvas => _editor.Canvas;
@@ -35,6 +35,7 @@ public sealed class FormatPane : ScrollViewer
     public void Show()
     {
         _root.Children.Clear();
+        if (AnimationMode) { AnimationPane(); return; }
         var sel = Canvas.Selection;
         if (Canvas.IsEditingText && Canvas.EditingElement is TextFrame editing) { TextCard(editing, true); ArrangeCard([editing]); return; }
         if (sel.Count == 0) { SlideCard(); return; }
@@ -48,7 +49,9 @@ public sealed class FormatPane : ScrollViewer
                 case PictureElement pic: PictureCard(pic); break;
                 case TableElement tb: TableCard(tb); break;
                 case ChartElement ch: ChartCard(ch); break;
+                case MediaClip m: MediaCard(m); break;
             }
+            AnimationCard(sel[0]);
             AltTextCard(sel[0]);
         }
     }

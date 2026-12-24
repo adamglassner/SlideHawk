@@ -73,6 +73,7 @@ public sealed class DocumentSession
     public void Commit(string? slideId = null)
     {
         Pres.Renumber();
+        foreach (var s in Pres.Slides) if (s.Animations.Count > 0) Animations.Prune(s);
         var json = DocJson.Serialize(Pres);
         if (json == _state) { Changed?.Invoke(slideId); return; }
         _undo.Add(_state);

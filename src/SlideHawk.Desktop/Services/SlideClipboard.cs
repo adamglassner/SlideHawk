@@ -55,8 +55,8 @@ public static class SlideClipboard
 
     private static void AddMedia(Payload payload, Presentation p, IEnumerable<SlideElement> items)
     {
-        foreach (var e in items)
-            if (e is PictureElement { MediaId: string id } && p.MediaData(id) is byte[] data)
+        foreach (var id in items.SelectMany(Presentation.MediaIds))
+            if (p.MediaData(id) is byte[] data)
             {
                 payload.Media[id] = Convert.ToBase64String(data);
                 payload.MediaExt[id] = p.Media[id].Extension;

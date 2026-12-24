@@ -203,6 +203,7 @@ public partial class MainWindow : Window
     private void CommitPendingEdits()
     {
         if (CurrentPage is EditorView ed) ed.CommitEdits();
+        else if (CurrentPage is OutlineView ov) ov.CommitEdits();
     }
 
     /// <summary>Export: PDF (slides, notes pages or handouts), pictures of every slide, or a copy as .pptx / .slidehawk.</summary>
@@ -368,6 +369,9 @@ public partial class MainWindow : Window
             "design" => new DesignView(Doc),
             "transitions" => new TransitionsView(Doc),
             "media" => new InsertView(Doc),
+            "outline" => new OutlineView(Doc, slide),
+            "animations" => new AnimationsView(Doc),
+            "templates" => new TemplatesView(),
             "settings" => new SettingsView(),
             _ => new ComingSoonView(module),
         };
@@ -387,6 +391,39 @@ public partial class MainWindow : Window
         if (CurrentPage is EditorView ed && ed.Doc == Doc) { action(ed); return; }
         _pendingEditorAction = action;
         GoTo("slides", force: true);
+    }
+
+    /// <summary>Opens a slide in the Slides view and runs <paramref name="action"/> on it.</summary>
+    public void WithSlideEditor(Slide slide, Action<EditorView> action)
+    {
+        _pendingSlide = slide;
+        _pendingEditorAction = action;
+        GoTo("slides", force: true);
+    }
+
+    /// <summary>Starts a new, unsaved presentation from a template.</summary>
+    public void NewFromTemplate(TemplateInfo t)
+    {
+        Presentation p;
+        try { p = Templates.NewFrom(t); }
+        catch (Exception ex) { HawkDialog.Error("Couldn't open that template", ex.Message); return; }
+        if (Replace(new DocumentSession(p))) Toaster.Show($"New presentation from \"{t.Name}\". Save it to keep it.");
+    }
+
+    /// <summary>Saves the open presentation as one of the user's templates.</summary>
+    public void SaveAsTemplate()
+    {
+        CommitPendingEdits();
+        var name = HawkDialog.Input("Save as template", "Your templates show up on the Templates page, ready to start new presentations from.",
+            Doc.FilePath != null ? Path.GetFileNameWithoutExtension(Doc.FilePath) : Doc.Pres.Title, "Save", glyph: Ic.Template);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        try
+        {
+            var path = Templates.Save(Doc.Pres, name.Trim());
+            Toaster.Show($"Saved \"{Path.GetFileNameWithoutExtension(path)}\" to your templates.");
+            if (_currentKey == "templates") GoTo("templates", force: true);
+        }
+        catch (Exception ex) { HawkDialog.Error("Couldn't save the template", ex.Message); }
     }
 
     /// <summary>Opens the presentation at one slide in a view.</summary>
@@ -409,7 +446,7 @@ public partial class MainWindow : Window
             return null;
         }
         var start = from ?? doc.Pres.Slides.FirstOrDefault(s => !s.Hidden) ?? doc.Pres.Slides[0];
-        var show = new SlideShowWindow(doc.Pres, start) { Owner = this };
+        var show = new SlideShowWindow(doc.Pres, start) { Owner = this, Doc = doc };
         show.Closed += (_, _) =>
         {
             if (show.LastSlide != null && doc == Doc)
@@ -481,7 +518,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("SidebarButton"), Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(14, 8, 14, 8), ToolTip = tooltip,
         };
-        if (current && _currentKey is "slides" or "sorter" or "presenter" or "design" or "transitions" or "media") b.SetResourceReference(BackgroundProperty, "Brush.SidebarSelected");
+        if (current && _currentKey is "slides" or "sorter" or "presenter" or "design" or "transitions" or "media" or "outline" or "animations") b.SetResourceReference(BackgroundProperty, "Brush.SidebarSelected");
         System.Windows.Automation.AutomationProperties.SetName(b, name);
         b.Click += (_, _) => click();
         return b;
@@ -602,14 +639,14 @@ public partial class MainWindow : Window
     {
         if (CurrentPage is EditorView ed) ed.Undo();
         else if (!Doc.Undo()) return;
-        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView)) GoTo(_currentKey ?? "home", force: true);
+        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView)) GoTo(_currentKey ?? "home", force: true);
     }
 
     public void Redo()
     {
         if (CurrentPage is EditorView ed) ed.Redo();
         else if (!Doc.Redo()) return;
-        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView)) GoTo(_currentKey ?? "home", force: true);
+        if (CurrentPage is not (EditorView or SorterView or DesignView or TransitionsView or OutlineView or AnimationsView)) GoTo(_currentKey ?? "home", force: true);
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)
