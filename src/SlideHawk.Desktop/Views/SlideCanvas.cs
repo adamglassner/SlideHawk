@@ -189,7 +189,7 @@ public sealed class SlideCanvas : Grid
                     };
                     row.Children.Add(tag);
                 }
-                Canvas.SetLeft(row, el.X - 26 * k);
+                Canvas.SetLeft(row, el.X < 30 * k ? el.X + 4 * k : el.X - 26 * k);
                 Canvas.SetTop(row, el.Y);
                 _adorn.Children.Add(row);
             }

@@ -443,6 +443,7 @@ public sealed class SlideShowWindow : Window
             Canvas.SetLeft(_laser, at.X - _laser.Width / 2);
             Canvas.SetTop(_laser, at.Y - _laser.Height / 2);
         }
+        if (Screenshots.IsRunning || SelfTest.IsRunning) return;
         if (_toolbar.Opacity < 1) _toolbar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
         _toolbarTimer.Stop();
         _toolbarTimer.Start();

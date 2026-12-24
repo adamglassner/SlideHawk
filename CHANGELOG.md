@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (2026-12-24)
+
+- Clicking through animations quickly finishes the one playing cleanly before starting the next.
+- Animation number tags stay on screen for things at the very left edge of a slide.
+- The astronomy sample's Morph slide moves its accent line with the title.
+
 ## 0.3.1 (2026-12-24)
 
 Polish after looking at 0.3.0's screenshots.

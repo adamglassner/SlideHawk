@@ -9,7 +9,7 @@
 
 #define MyAppName "SlideHawk"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.1"
+  #define MyAppVersion "0.3.2"
 #endif
 #define MyAppPublisher "Bytehawk Studio"
 #define MyAppExeName "SlideHawk.exe"
