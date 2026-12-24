@@ -532,7 +532,7 @@ public static class SelfTest
                 s.Animations.Add(new SlideAnimation { ElementId = e.Id, Effect = effects[i], Start = AnimStart.OnClick, Direction = (AnimDirection)(i % 4) });
             }
             var player = new SlidePlayer(s);
-            var host = new Window { Width = 400, Height = 260, Content = new Viewbox { Child = player.View }, ShowInTaskbar = false, Left = -2000 };
+            var host = new Window { Width = 400, Height = 260, Content = new System.Windows.Controls.Viewbox { Child = player.View }, ShowInTaskbar = false, Left = -2000 };
             host.Show();
             player.Start();
             Expect(player.ClickCount == effects.Length, "clicks");
