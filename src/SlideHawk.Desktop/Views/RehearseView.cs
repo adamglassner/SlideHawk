@@ -55,7 +55,7 @@ public sealed class RehearseView : UserControl
         kpis.Children.Add(Kpi("Narration", narrated.Count == 0 ? "—" : Clock(voice), $"{narrated.Count} slide{(narrated.Count == 1 ? "" : "s")} narrated").At(2));
         kpis.Children.Add(Kpi("Timings in the show", P.UseTimings ? "On" : "Off", P.UseTimings ? "Timed slides move on by themselves" : "You move every slide yourself").At(4));
         bool mic = NarrationRecorder.HasMicrophone;
-        kpis.Children.Add(Kpi("Microphone", mic ? "Ready" : "None found", mic ? "Windows' default recording device" : "Recording keeps timings only").At(6));
+        kpis.Children.Add(Kpi("Microphone", mic ? "Ready" : "None", mic ? "Windows' default recording device" : "Recording keeps timings only").At(6));
         _root.Children.Add(kpis);
 
         var opts = new StackPanel();
@@ -88,7 +88,7 @@ public sealed class RehearseView : UserControl
     {
         var sp = new StackPanel();
         sp.Children.Add(Ui.Text(label, muted: true, size: 12.5));
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 2) }.Also(t => { t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text"); t.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont"); }));
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 26, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 2) }.Also(t => { t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text"); t.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont"); }));
         sp.Children.Add(Ui.Text(detail, muted: true, size: 12).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
         return Ui.Card(sp);
     }

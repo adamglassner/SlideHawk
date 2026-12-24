@@ -532,7 +532,7 @@ public static class Diagrams
         return list;
     }
 
-    private static double Size(int n) => n <= 3 ? 26 : n <= 5 ? 22 : 18;
+    private static double Size(int n) => n <= 3 ? 36 : n <= 5 ? 30 : 22;
 
     private static T Also<T>(this T x, Action<T> a) { a(x); return x; }
 }

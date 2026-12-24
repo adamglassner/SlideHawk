@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-24)
+
+- Diagram text is bigger and easier to read.
+- The Rehearse & record page's microphone card no longer cuts off "None found".
+- The accessibility summary says "1 error" instead of "1 errors".
+
 ## 0.4.0 (2026-12-24)
 
 Rehearse and record, comments and review, version history, compare, the accessibility checker, and the rest of Insert.

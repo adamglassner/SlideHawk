@@ -70,7 +70,7 @@ public sealed class ShareView : UserControl
         IssueCount = issues.Count;
         var sp = new StackPanel();
         int errors = issues.Count(i => i.Severity == A11ySeverity.Error), warnings = issues.Count(i => i.Severity == A11ySeverity.Warning), tips = issues.Count(i => i.Severity == A11ySeverity.Tip);
-        sp.Children.Add(Ui.CardHeader(Ic.Accessibility, "Accessibility", issues.Count == 0 ? "All clear" : $"{errors} errors · {warnings} warnings · {tips} tips"));
+        sp.Children.Add(Ui.CardHeader(Ic.Accessibility, "Accessibility", issues.Count == 0 ? "All clear" : $"{errors} error{(errors == 1 ? "" : "s")} · {warnings} warning{(warnings == 1 ? "" : "s")} · {tips} tip{(tips == 1 ? "" : "s")}"));
         if (issues.Count == 0)
         {
             sp.Children.Add(Ui.Wrap("No problems found. Every picture and chart has alt text, every slide has a title, and the text is easy to read.", muted: true, size: 13));
