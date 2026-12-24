@@ -119,7 +119,7 @@ public sealed class AnimationsView : UserControl
                 {
                     CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 6, 4),
                     Background = new SolidColorBrush(Color.FromArgb(38, color.R, color.G, color.B)),
-                    Child = new TextBlock { Text = $"{el.DisplayName}: {Animations.Name(a.Effect)}", FontSize = 11.5, Foreground = new SolidColorBrush(color) },
+                    Child = new TextBlock { Text = $"{FormatPane.Label(el)}: {Animations.Name(a.Effect)}", FontSize = 11.5, Foreground = new SolidColorBrush(color) },
                 });
             }
             if (s.Animations.Count > 8) chips.Children.Add(Ui.Text($"+{s.Animations.Count - 8} more", muted: true, size: 11.5));

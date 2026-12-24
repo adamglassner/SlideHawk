@@ -72,7 +72,7 @@ public static class SampleDecks
         big.Notes = "Morph: the picture glides out to fill the whole slide.";
         foreach (var e in big.Elements.Where(e => e.Role == "body").ToList()) big.Elements.Remove(e);
         if (big.Elements.OfType<PictureElement>().FirstOrDefault() is PictureElement pic) { pic.X = 0; pic.Y = 0; pic.W = astro.Width; pic.H = astro.Height; pic.CornerRadius = 0; pic.Shadow = false; }
-        if (big.TitleElement is TextFrame title) { title.X = 72; title.Y = astro.Height - 170; title.W = 900; title.H = 110; title.Color = "#FFFFFF"; title.Shadow = true; big.Elements.Remove(title); big.Elements.Add(title); }
+        if (big.TitleElement is TextFrame title) { title.X = 72; title.Y = astro.Height - 170; title.W = 900; title.H = 110; title.Color = "#FFFFFF"; title.Shadow = true; title.FontSize = 72; title.AutoFit = false; title.ForEachRun(r => r.Size = null); big.Elements.Remove(title); big.Elements.Add(title); }
         big.Animations.Clear();
         astro.Slides.Insert(3, big);
         astro.Renumber();

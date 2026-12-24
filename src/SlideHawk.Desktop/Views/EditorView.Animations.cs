@@ -32,7 +32,7 @@ public sealed partial class EditorView
         var sel = Canvas.Selection.Where(e => e.Role != "deco" || !e.Locked).ToList();
         var anims = SelectedAnimations();
         var current = anims.FirstOrDefault();
-        Big("Preview", Ic.Play, PreviewAnimations, "Play this slide's animations here");
+        Big("Preview", Ic.Play, PreviewAnimations, sel.Count == 0 ? "Play this slide's animations here. Select something on the slide to animate it." : "Play this slide's animations here");
         Sep();
         foreach (var effect in new[] { AnimEffect.Appear, AnimEffect.Fade, AnimEffect.FlyIn, AnimEffect.FloatIn, AnimEffect.Wipe, AnimEffect.Zoom, AnimEffect.Pulse, AnimEffect.FadeOut })
         {
@@ -102,8 +102,6 @@ public sealed partial class EditorView
         Group(
             [Small(Ic.ArrowUp, "Move earlier", () => MoveAnimation(-1)), Small(Ic.ArrowDown, "Move later", () => MoveAnimation(1))],
             [Small(Ic.Delete, "Remove animation", () => { AnimationOps.Remove(Doc, Current, SelectedAnimations()); SetTab("Animations"); })]);
-        if (sel.Count == 0)
-            Add(Ui.Text("Select something on the slide to animate it.", muted: true, size: 12).Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(8, 0, 0, 0); }));
     }
 
     private TextBox NumberBox(double? value, string tooltip, Func<double, bool> ok, Action<double> set)
