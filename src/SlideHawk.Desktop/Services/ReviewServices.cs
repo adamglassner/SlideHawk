@@ -351,7 +351,7 @@ public sealed class A11yIssue
 }
 
 /// <summary>Finds things that make a presentation hard to use with a screen reader or hard to see.</summary>
-public static class Accessibility
+public static class A11yChecker
 {
     public static List<A11yIssue> Check(Presentation p)
     {

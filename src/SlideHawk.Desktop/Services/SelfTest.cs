@@ -886,7 +886,7 @@ public static class SelfTest
 
         await Check("accessibility checker finds and fixes problems", () =>
         {
-            Expect(Math.Abs(Accessibility.ContrastRatio(Colors.Black, Colors.White) - 21) < 0.01, "contrast math");
+            Expect(Math.Abs(A11yChecker.ContrastRatio(Colors.Black, Colors.White) - 21) < 0.01, "contrast math");
             var p = SampleDecks.Create()[3];
             var chart = p.Slides.SelectMany(s => s.Elements).OfType<ChartElement>().First();
             chart.AltText = "";
@@ -896,12 +896,12 @@ public static class SelfTest
             var untitled = SlideFactory.Create(SlideLayout.Blank, p);
             p.Slides.Add(untitled);
             p.Renumber();
-            var issues = Accessibility.Check(p);
+            var issues = A11yChecker.Check(p);
             Expect(issues.Any(i => i.Kind == A11yKind.AltText && i.Element == chart), "chart alt text");
             Expect(issues.Any(i => i.Kind == A11yKind.Contrast && i.Element == faint), "contrast");
             Expect(issues.Any(i => i.Kind == A11yKind.Title && i.Slide == untitled), "missing title");
             chart.AltText = "Revenue by region";
-            Expect(!Accessibility.Check(p).Any(i => i.Element == chart), "fixing alt text");
+            Expect(!A11yChecker.Check(p).Any(i => i.Element == chart), "fixing alt text");
         });
 
         await Check("version history: saves, lists, restores", async () =>

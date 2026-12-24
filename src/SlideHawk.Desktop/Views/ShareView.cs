@@ -66,7 +66,7 @@ public sealed class ShareView : UserControl
 
     private FrameworkElement AccessibilityCard()
     {
-        var issues = Accessibility.Check(P);
+        var issues = A11yChecker.Check(P);
         IssueCount = issues.Count;
         var sp = new StackPanel();
         int errors = issues.Count(i => i.Severity == A11ySeverity.Error), warnings = issues.Count(i => i.Severity == A11ySeverity.Warning), tips = issues.Count(i => i.Severity == A11ySeverity.Tip);

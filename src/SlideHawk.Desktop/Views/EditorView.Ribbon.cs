@@ -412,7 +412,7 @@ public sealed partial class EditorView
     {
         var spell = Big("Spelling", Ic.Check, () => { App.Settings.SpellCheck = !App.Settings.SpellCheck; App.Settings.Save(); Toaster.Show(App.Settings.SpellCheck ? "Spelling is checked as you type." : "Spell check is off."); SetTab("Review"); }, "Underline misspelled words while you edit text");
         if (App.Settings.SpellCheck) spell.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
-        int issues = Accessibility.Check(Doc.Pres).Count(i => i.Severity != A11ySeverity.Tip);
+        int issues = A11yChecker.Check(Doc.Pres).Count(i => i.Severity != A11ySeverity.Tip);
         Big(issues > 0 ? $"Accessibility ({issues})" : "Accessibility", Ic.Accessibility, () => MainWindow.Instance?.GoTo("share"), "Check for missing alt text, titles and hard-to-read text");
         Soon("Translate", Ic.Translate, "Translation", "is coming in a later release");
         Sep();
