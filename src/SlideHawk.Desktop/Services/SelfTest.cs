@@ -799,9 +799,12 @@ public static class SelfTest
                 var show = window.Present(window.Doc) ?? throw new InvalidOperationException("show didn't start");
                 await Idle();
                 Expect(show.Current == visible[0], "didn't start on the first slide");
+                while (show.Current == visible[0] && show.Player?.HasMoreClicks == true) show.Next();
                 show.Next();
                 Expect(show.Current == visible[1], "didn't skip the hidden slide");
-                for (int i = 2; i < visible.Count; i++) { show.Next(); await Idle(); }
+                // Animated slides take extra clicks
+                int guard = 0;
+                while (!(show.Current == visible[^1] && show.Player?.HasMoreClicks != true) && guard++ < 200) { show.Next(); await Idle(); }
                 Expect(show.Current == visible[^1], "didn't reach the last slide");
                 show.Next();
                 Expect(show.AtEnd, "no end screen");
