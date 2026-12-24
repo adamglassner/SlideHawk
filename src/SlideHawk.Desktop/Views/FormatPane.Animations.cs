@@ -78,7 +78,7 @@ public sealed partial class FormatPane
         DockPanel.SetDock(icon, Dock.Left);
         row.Children.Add(icon);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(Ui.Text(el.DisplayName, size: 12.5, weight: FontWeights.SemiBold).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+        text.Children.Add(Ui.Text(Label(el), size: 12.5, weight: FontWeights.SemiBold).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
         string when = a.Start == AnimStart.OnClick ? "" : a.Start == AnimStart.WithPrevious ? " · with previous" : " · after previous";
         text.Children.Add(Ui.Text($"{Animations.Name(a.Effect)} · {a.Duration:0.##} s{(a.Delay > 0 ? $" · wait {a.Delay:0.##} s" : "")}{when}", muted: true, size: 11.5).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
         row.Children.Add(text);
@@ -92,8 +92,20 @@ public sealed partial class FormatPane
             Canvas.Select(el);
             Show();
         };
-        System.Windows.Automation.AutomationProperties.SetName(b, $"{el.DisplayName}: {Animations.Name(a.Effect)}");
+        System.Windows.Automation.AutomationProperties.SetName(b, $"{Label(el)}: {Animations.Name(a.Effect)}");
         return b;
+    }
+
+    /// <summary>What to call an element in the pane: the start of its text, or its name.</summary>
+    public static string Label(SlideElement el)
+    {
+        if (!string.IsNullOrWhiteSpace(el.Name) && el.Name is not ("Picture" or "Table" or "Chart")) return el.Name;
+        if (el is TextFrame t && t.HasText)
+        {
+            var line = t.PlainText.Replace('\n', ' ').Trim();
+            return line.Length > 32 ? line[..30].TrimEnd() + "…" : line;
+        }
+        return el.DisplayName;
     }
 
     private static Button Mini(string glyph, string tip, Action act)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 (2026-12-24)
+
+Polish after looking at 0.3.0's screenshots.
+
+- The slide in the Slides view always fits after the ribbon changes height (switching tabs could leave it too big, with scroll bars).
+- The animation pane and the Animations page name things by their text ("Mercury: smallest and…") instead of just "Text".
+- The Outline page's buttons sit on their own row, so the slide, bullet and word counts aren't cut off.
+- The astronomy sample's Morph slide has a bigger title.
+
 ## 0.3.0 (2026-12-24)
 
 Animations, Morph, video and sound, Outline, Templates, and drawing in the slide show.

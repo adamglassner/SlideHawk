@@ -317,8 +317,10 @@ public sealed partial class EditorView : UserControl
     {
         if (ZoomToFit)
         {
-            double w = _scroll.ViewportWidth > 0 ? _scroll.ViewportWidth : _scroll.ActualWidth;
-            double h = _scroll.ViewportHeight > 0 ? _scroll.ViewportHeight : _scroll.ActualHeight;
+            // The scroll viewer's own size, not its viewport: the viewport lags behind while it re-lays out and
+            // still counts scroll bars that go away once the slide fits.
+            double w = _scroll.ActualWidth;
+            double h = _scroll.ActualHeight;
             if (w <= 0 || h <= 0) return;
             Zoom = Math.Max(0.1, Math.Min((w - 60) / Doc.Pres.Width, (h - 52) / Doc.Pres.Height));
         }
