@@ -36,6 +36,7 @@ public sealed partial class FormatPane : ScrollViewer
     {
         _root.Children.Clear();
         if (AnimationMode) { AnimationPane(); return; }
+        if (CommentMode) { CommentsPane(); return; }
         var sel = Canvas.Selection;
         if (Canvas.IsEditingText && Canvas.EditingElement is TextFrame editing) { TextCard(editing, true); ArrangeCard([editing]); return; }
         if (sel.Count == 0) { SlideCard(); return; }
@@ -52,6 +53,7 @@ public sealed partial class FormatPane : ScrollViewer
                 case MediaClip m: MediaCard(m); break;
             }
             AnimationCard(sel[0]);
+            LinkCard(sel[0]);
             AltTextCard(sel[0]);
         }
     }

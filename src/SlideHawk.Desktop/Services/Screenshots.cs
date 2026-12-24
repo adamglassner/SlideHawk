@@ -88,6 +88,29 @@ public static class Screenshots
             }
             window.GoTo("templates", force: true);
             await Capture(window, $"{n++:00}-templates-{m}");
+            window.GoTo("rehearse", force: true);
+            await Capture(window, $"{n++:00}-rehearse-{m}");
+            window.OpenSample(0);
+            var cs = window.Doc.Pres.Slides[2];
+            CommentOps.Add(window.Doc, cs, cs.Elements.FirstOrDefault(e => e.Role == "title"), "Can we make this title shorter for the big screen?");
+            CommentOps.Reply(window.Doc, window.Doc.Pres.Comments[0], "Good idea, I'll try a few options.");
+            CommentOps.Add(window.Doc, window.Doc.Pres.Slides[4], null, "Double-check these numbers with finance.");
+            window.Doc.Pres.Footer = new FooterSettings { SlideNumber = true, ShowFooter = true, Text = "Bytehawk Studio" };
+            window.Doc.Commit();
+            window.WithSlideEditor(cs, e => { e.SetTab("Review"); if (!e.CommentsPaneVisible) e.ToggleCommentsPane(); });
+            await Capture(window, $"{n++:00}-slides-comments-{m}");
+            window.GoTo("share", force: true);
+            await Capture(window, $"{n++:00}-share-{m}");
+            window.WithSlideEditor(window.Doc.Pres.Slides[1], e =>
+            {
+                var ns = SlideOps.NewSlide(window.Doc, e.Current, SlideLayout.TitleOnly);
+                OutlineOps.SetTitle(ns, "How we ship");
+                window.Doc.Commit(ns.Id);
+                e.ShowSlide(ns);
+                e.SetTab("Insert");
+                e.InsertDiagram(DiagramKind.Process, ["Plan", "Design", "Build", "Launch"]);
+            });
+            await Capture(window, $"{n++:00}-slides-diagram-{m}");
         }
         App.ApplyTheme(AppTheme.Light);
 

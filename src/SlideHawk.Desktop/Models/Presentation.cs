@@ -155,6 +155,10 @@ public sealed class Presentation
     public DateTime Edited { get; set; } = DateTime.Now;
     /// <summary>Show the slide show in a loop until Esc (kiosk).</summary>
     public bool Loop { get; set; }
+    /// <summary>Slides with a time move on by themselves in the show (Slide Show › Use timings).</summary>
+    public bool UseTimings { get; set; } = true;
+    public List<Comment> Comments { get; set; } = [];
+    public FooterSettings Footer { get; set; } = new();
 
     /// <summary>Sets every slide's number, section and back-pointer. Call after adding, removing or moving slides.</summary>
     public Presentation Renumber()

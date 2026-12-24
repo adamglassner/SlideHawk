@@ -149,7 +149,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "rehearse", Title = "Rehearse & record", Glyph = Ic.Record,
+            Key = "rehearse", Title = "Rehearse & record", Glyph = Ic.Record, IsComingSoon = false,
             Tagline = "Practice with timings and record a narrated video of your talk.",
             Description = "Rehearse your timings slide by slide, then record your voice, camera and ink as you present. Export the recording as a video to share with people who couldn't be there.",
             PrimaryAction = "Start recording",
@@ -167,7 +167,7 @@ public static class ModuleCatalog
         },
         new()
         {
-            Key = "share", Title = "Share & review", Glyph = Ic.Comments,
+            Key = "share", Title = "Share & review", Glyph = Ic.Comments, IsComingSoon = false,
             Tagline = "Comments, co-authoring and version history.",
             Description = "Share a presentation with others, leave comments on slides and see who changed what. Co-author live through a self-hosted SlideHawk Server, or export to PDF and send it.",
             PrimaryAction = "Share",

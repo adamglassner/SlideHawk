@@ -158,6 +158,16 @@ public sealed class SlideCanvas : Grid
     ];
 
     /// <summary>Selection outlines, resize handles and the rotate handle.</summary>
+    /// <summary>Types text at the caret of the text being edited. Returns false when nothing is being edited.</summary>
+    public bool InsertText(string text)
+    {
+        if (_editor == null) return false;
+        _editor.Selection.Text = text;
+        _editor.CaretPosition = _editor.Selection.End;
+        _editor.Focus();
+        return true;
+    }
+
     /// <summary>Shows the click number of each animation next to its element (on the Animations tab, as in PowerPoint).</summary>
     public bool ShowAnimationTags
     {
@@ -166,11 +176,40 @@ public sealed class SlideCanvas : Grid
     }
     private bool _showAnimTags;
 
+    /// <summary>Speech-bubble markers where there are open comments.</summary>
+    public bool ShowCommentMarkers
+    {
+        get => _showComments;
+        set { _showComments = value; DrawAdorners(); }
+    }
+    private bool _showComments = true;
+
     public void DrawAdorners()
     {
         _adorn.Children.Clear();
         double k = 1 / Math.Max(0.05, ScreenScale);
         var accent = (Brush)Application.Current.FindResource("Brush.Accent");
+        if (_showComments && Slide.Presentation is Presentation pres && pres.Comments.Count > 0)
+        {
+            int slideLevel = 0;
+            foreach (var group in pres.Comments.Where(c => c.SlideId == Slide.Id && !c.Resolved).GroupBy(c => c.ElementId))
+            {
+                var el = group.Key == null ? null : Slide.Elements.FirstOrDefault(e => e.Id == group.Key);
+                var bubble = new Border
+                {
+                    MinWidth = 26 * k, Height = 24 * k, CornerRadius = new CornerRadius(12 * k, 12 * k, 12 * k, 2 * k), Background = accent, Padding = new Thickness(6 * k, 0, 6 * k, 0),
+                    IsHitTestVisible = false, ToolTip = string.Join("\n", group.Select(c => $"{c.Author}: {c.Text}")),
+                    Child = new TextBlock { Text = group.Count().ToString(), Foreground = Brushes.White, FontSize = 12 * k, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 6, ShadowDepth = 1, Opacity = 0.3 },
+                };
+                double x = el != null ? Math.Min(pres.Width - 30 * k, el.X + el.W - 10 * k) : 10 * k + slideLevel * 34 * k;
+                double y = el != null ? Math.Max(2 * k, el.Y - 14 * k) : 10 * k;
+                if (el == null) slideLevel++;
+                Canvas.SetLeft(bubble, x);
+                Canvas.SetTop(bubble, y);
+                _adorn.Children.Add(bubble);
+            }
+        }
         if (_showAnimTags && Slide.Animations.Count > 0)
         {
             var numbers = Animations.ClickNumbers(Slide);

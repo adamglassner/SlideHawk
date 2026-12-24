@@ -42,7 +42,30 @@ public static class SlideRenderer
         var canvas = new Canvas { Width = p.Width, Height = p.Height };
         foreach (var e in slide.Elements) canvas.Children.Add(Element(e, t, p, editing));
         root.Children.Add(canvas);
+        if (p.Footer.Any && !(p.Footer.SkipTitleSlides && slide.Layout == SlideLayout.Title)) root.Children.Add(Footer(slide, t, p));
         return root;
+    }
+
+    /// <summary>Slide number, date and footer text along the bottom (not a Canvas, so players find the elements' canvas).</summary>
+    private static Grid Footer(Slide slide, DeckTheme t, Presentation p)
+    {
+        var f = p.Footer;
+        double k = p.Height / 720.0;
+        var grid = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(56 * k, 0, 56 * k, 22 * k), IsHitTestVisible = false, Tag = "footer" };
+        TextBlock T(string text, HorizontalAlignment align) => new()
+        {
+            Text = text, FontSize = 15 * k, Foreground = Paint("muted", t), FontFamily = Font("body", t), HorizontalAlignment = align, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        if (f.Date)
+        {
+            string date;
+            try { date = f.DateUpdates ? DateTime.Today.ToString(string.IsNullOrWhiteSpace(f.DateFormat) ? "d" : f.DateFormat) : f.FixedDate; }
+            catch (FormatException) { date = DateTime.Today.ToString("d"); }
+            grid.Children.Add(T(date, HorizontalAlignment.Left));
+        }
+        if (f.ShowFooter && f.Text.Length > 0) grid.Children.Add(T(f.Text, HorizontalAlignment.Center).Also(x => x.MaxWidth = p.Width * 0.5));
+        if (f.SlideNumber) grid.Children.Add(T(slide.Number.ToString(), HorizontalAlignment.Right));
+        return grid;
     }
 
     // ===== Colors and fonts =====

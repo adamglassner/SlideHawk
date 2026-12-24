@@ -15,6 +15,9 @@ namespace SlideHawk.Views;
 
 public enum ShowTool { Arrow, Pen, Highlighter, Eraser, Laser, Zoom }
 
+/// <summary>Normal show, rehearsing timings, or recording narration and timings.</summary>
+public enum ShowMode { Normal, Rehearse, Record }
+
 /// <summary>
 /// The slide show: full screen and black around the slide. Click, Space, Enter, the right arrow or Page Down go
 /// forward (playing the slide's animations first); the left arrow, Backspace or Page Up go back; type a slide number
@@ -37,6 +40,22 @@ public sealed class SlideShowWindow : Window
     public bool IsBlanked => _blank.Visibility == Visibility.Visible;
     public ShowTool Tool { get; private set; } = ShowTool.Arrow;
     public bool IsZoomed => _zoom.ScaleX > 1.01;
+    public ShowMode Mode { get; }
+    /// <summary>Seconds spent on each slide while rehearsing or recording, by slide id.</summary>
+    public Dictionary<string, double> SlideTimes { get; } = [];
+    /// <summary>Narration recorded for each slide, by slide id (WAV bytes).</summary>
+    public Dictionary<string, byte[]> Takes { get; } = [];
+    public bool MicrophoneWorking { get; private set; }
+    /// <summary>Set to false when the user decides what to keep themselves (the self-test).</summary>
+    public bool AskToKeep { get; set; } = true;
+
+    private readonly System.Diagnostics.Stopwatch _slideClock = new();
+    private readonly System.Diagnostics.Stopwatch _totalClock = new();
+    private readonly NarrationRecorder _recorder = new();
+    private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private TextBlock? _clockText;
+    private bool _paused;
+
     /// <summary>Ink drawn on each slide during this show, by slide id.</summary>
     public Dictionary<string, StrokeCollection> Ink { get; } = [];
 
@@ -62,9 +81,10 @@ public sealed class SlideShowWindow : Window
 
     public static readonly Color[] PenColors = [Color.FromRgb(230, 40, 40), Color.FromRgb(255, 200, 0), Color.FromRgb(40, 160, 70), Color.FromRgb(30, 110, 230), Colors.Black, Colors.White];
 
-    public SlideShowWindow(Presentation p, Slide start)
+    public SlideShowWindow(Presentation p, Slide start, ShowMode mode = ShowMode.Normal)
     {
         Pres = p;
+        Mode = mode;
         Title = $"{p.Title} - Slide show";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -101,6 +121,7 @@ public sealed class SlideShowWindow : Window
         root.Children.Add(_hint);
         _toolbar = Toolbar();
         root.Children.Add(_toolbar);
+        if (mode != ShowMode.Normal) root.Children.Add(RehearsalBar());
         Content = root;
 
         _hintTimer.Tick += (_, _) => { _hintTimer.Stop(); _hint.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(400))); };
@@ -116,17 +137,30 @@ public sealed class SlideShowWindow : Window
         };
         MouseMove += OnMouseMove;
         Loaded += (_, _) => { Activate(); Focus(); };
-        Closing += (_, _) => OfferToKeepInk();
+        Closing += (_, _) => { OfferToKeepInk(); FinishRehearsal(); };
         Closed += (_, _) =>
         {
-            _hintTimer.Stop(); _advance.Stop(); _toolbarTimer.Stop();
+            _hintTimer.Stop(); _advance.Stop(); _toolbarTimer.Stop(); _clockTimer.Stop();
+            _recorder.Cancel();
             Player?.Stop();
             foreach (var m in _background.Values) { try { m.Stop(); m.Close(); } catch { } }
         };
 
         if (start.Hidden) start = NextVisible(start) ?? start;
+        if (mode != ShowMode.Normal)
+        {
+            _totalClock.Start();
+            _clockTimer.Tick += (_, _) => UpdateClock();
+            _clockTimer.Start();
+            if (mode == ShowMode.Record) MicrophoneWorking = NarrationRecorder.HasMicrophone && !SlidePlayer.Instant;
+        }
         ShowSlide(start, animate: false);
-        ShowHint("Esc to end the show  ·  arrows to move  ·  Ctrl+P pen");
+        ShowHint(mode switch
+        {
+            ShowMode.Rehearse => "Rehearsing: move on when you're ready. Esc to finish.",
+            ShowMode.Record => MicrophoneWorking ? "Recording your voice and timings. Esc to finish." : "No microphone found: recording timings only. Esc to finish.",
+            _ => "Esc to end the show  ·  arrows to move  ·  Ctrl+P pen",
+        });
     }
 
     private Slide? NextVisible(Slide s) { var n = s.Next; while (n != null && n.Hidden) n = n.Next; return n; }
@@ -173,13 +207,14 @@ public sealed class SlideShowWindow : Window
     private void ShowSlide(Slide slide, bool animate = true, bool forward = true)
     {
         _advance.Stop();
+        EndTake();
         SaveInk();
         ResetZoom();
         var oldSlide = Current;
         var oldPlayer = Player;
         Current = slide;
         LastSlide = slide;
-        var player = new SlidePlayer(slide);
+        var player = new SlidePlayer(slide, playMedia: Mode == ShowMode.Normal);
         Player = player;
         if (!forward) player.FinishAll(); // coming back shows the slide finished, as in PowerPoint
         var view = player.View;
@@ -201,13 +236,14 @@ public sealed class SlideShowWindow : Window
         else PlayTransition(view, old, slide.Transition, forward, seconds, Arrived);
         LoadInk();
         RestartTimer(withTransition: animate);
-        ShowHint($"{slide.Number} / {Pres.Slides.Count}");
+        StartTake();
+        if (Mode == ShowMode.Normal) ShowHint($"{slide.Number} / {Pres.Slides.Count}");
     }
 
     private void RestartTimer(bool withTransition)
     {
         _advance.Stop();
-        if (Current?.AdvanceAfter is double after && !SlidePlayer.Instant)
+        if (Current?.AdvanceAfter is double after && !SlidePlayer.Instant && Mode == ShowMode.Normal && Pres.UseTimings)
         {
             _advance.Interval = TimeSpan.FromSeconds(Math.Max(0.1, after + (withTransition ? Current.TransitionDuration : 0)));
             _advance.Start();
@@ -275,6 +311,7 @@ public sealed class SlideShowWindow : Window
 
     private void ShowEnd()
     {
+        EndTake();
         SaveInk();
         Current = null;
         _advance.Stop();
@@ -319,8 +356,198 @@ public sealed class SlideShowWindow : Window
                 if (IsZoomed) ResetZoom(); else ZoomAt(at, 2.5);
                 return;
         }
+        if (LinkAt(at) is SlideElement linked) { FollowLink(linked.Link!); return; }
         if (Player != null && Player.ToggleMediaAt(at)) return;
         if (Current == null || Current.AdvanceOnClick || IsBlanked) Next();
+    }
+
+    // ===== Links =====
+
+    private SlideElement? LinkAt(Point p)
+    {
+        if (Current == null || IsBlanked) return null;
+        for (int i = Current.Elements.Count - 1; i >= 0; i--)
+        {
+            var e = Current.Elements[i];
+            if (e.Link != null && e.Bounds.Contains(p) && (Player?.VisualOf(e.Id)?.Opacity ?? 1) > 0.05) return e;
+        }
+        return null;
+    }
+
+    /// <summary>Goes where a link points: another slide, or a web page, email or file (opened by Windows).</summary>
+    public void FollowLink(string link)
+    {
+        switch (link)
+        {
+            case Links.Next: Next(); return;
+            case Links.Previous: Previous(); return;
+            case Links.First: if (FirstVisible is Slide f) ShowSlide(f); return;
+            case Links.Last: if (Pres.Slides.LastOrDefault(s => !s.Hidden) is Slide l) ShowSlide(l); return;
+            case Links.End: Close(); return;
+        }
+        if (link.StartsWith("slide:"))
+        {
+            if (Pres.Slides.FirstOrDefault(s => s.Id == link[6..]) is Slide target) ShowSlide(target);
+            return;
+        }
+        if (SlidePlayer.Instant) return;
+        bool web = link.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || link.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || link.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase);
+        bool file = !web && System.IO.File.Exists(link);
+        if (!web && !file) { ShowHint("That link doesn't go anywhere SlideHawk can open."); return; }
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(link) { UseShellExecute = true }); }
+        catch (Exception ex) { ShowHint("Couldn't open the link: " + ex.Message); }
+    }
+
+    // ===== Rehearse and record =====
+
+    private Border RehearsalBar()
+    {
+        _clockText = new TextBlock { Foreground = Brushes.White, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI") };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        if (Mode == ShowMode.Record)
+            row.Children.Add(new Ellipse { Width = 12, Height = 12, Fill = new SolidColorBrush(Color.FromRgb(235, 60, 50)), Margin = new Thickness(2, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(_clockText);
+        Button B(string glyph, string tip, Action click)
+        {
+            var b = new Button
+            {
+                Width = 32, Height = 32, Margin = new Thickness(8, 0, 0, 0), ToolTip = tip, Focusable = false, Cursor = Cursors.Hand,
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0), Template = ButtonTemplate(),
+                Content = new TextBlock { Text = glyph, FontSize = 15, FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), Foreground = Brushes.White },
+            };
+            b.Click += (_, e) => { click(); e.Handled = true; };
+            b.MouseLeftButtonUp += (_, e) => e.Handled = true;
+            row.Children.Add(b);
+            return b;
+        }
+        B(Ic.Pause, "Pause", TogglePause);
+        B(Ic.Repeat, "Start this slide again", RestartSlide);
+        B(Ic.ArrowRight, "Next", Next);
+        var bar = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 18, 0, 0),
+            Background = new SolidColorBrush(Color.FromArgb(190, 22, 16, 14)), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 6, 8, 6), Child = row,
+        };
+        bar.MouseLeftButtonUp += (_, e) => e.Handled = true;
+        return bar;
+    }
+
+    private void UpdateClock()
+    {
+        if (_clockText == null) return;
+        double slide = (Current != null ? SlideTimes.GetValueOrDefault(Current.Id) : 0) + _slideClock.Elapsed.TotalSeconds;
+        _clockText.Text = $"{(Mode == ShowMode.Record ? (MicrophoneWorking ? "Recording" : "Timing") : "Rehearsing")}{(_paused ? " (paused)" : "")}   Slide {Clock(slide)}   Total {Clock(_totalClock.Elapsed.TotalSeconds)}";
+    }
+
+    private static string Clock(double s) => TimeSpan.FromSeconds(s).ToString(s >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+
+    private void TogglePause()
+    {
+        if (Mode == ShowMode.Normal) return;
+        _paused = !_paused;
+        if (_paused)
+        {
+            _slideClock.Stop(); _totalClock.Stop();
+            EndTake(keepClock: true);
+        }
+        else
+        {
+            _slideClock.Start(); _totalClock.Start();
+            if (Mode == ShowMode.Record && MicrophoneWorking && Current != null) _recorder.Start();
+        }
+        UpdateClock();
+    }
+
+    /// <summary>Throws away this slide's time (and recording) and starts it over.</summary>
+    public void RestartSlide()
+    {
+        if (Current == null || Mode == ShowMode.Normal) return;
+        _recorder.Cancel();
+        SlideTimes.Remove(Current.Id);
+        Takes.Remove(Current.Id);
+        _slideClock.Restart();
+        if (Mode == ShowMode.Record && MicrophoneWorking && !_paused) _recorder.Start();
+    }
+
+    private void StartTake()
+    {
+        if (Mode == ShowMode.Normal || Current == null) return;
+        _slideClock.Restart();
+        if (_paused) _slideClock.Stop();
+        if (Mode == ShowMode.Record && MicrophoneWorking && !_paused && !_recorder.Start())
+        {
+            MicrophoneWorking = false;
+            ShowHint("The microphone couldn't start: recording timings only.");
+        }
+    }
+
+    private void EndTake(bool keepClock = false)
+    {
+        if (Mode == ShowMode.Normal || Current == null) return;
+        if (_slideClock.IsRunning || _slideClock.Elapsed > TimeSpan.Zero)
+        {
+            SlideTimes[Current.Id] = SlideTimes.GetValueOrDefault(Current.Id) + _slideClock.Elapsed.TotalSeconds;
+            _slideClock.Reset();
+        }
+        if (_recorder.IsRecording && _recorder.Stop() is byte[] wav)
+            Takes[Current.Id] = Takes.TryGetValue(Current.Id, out var earlier) ? JoinWav(earlier, wav) : wav;
+    }
+
+    /// <summary>Adds time to a slide as if it had been rehearsed (for the self-test).</summary>
+    public void AddTime(Slide s, double seconds) => SlideTimes[s.Id] = SlideTimes.GetValueOrDefault(s.Id) + seconds;
+
+    private static byte[] JoinWav(byte[] a, byte[] b)
+    {
+        if (a.Length < 44 || b.Length < 44) return b;
+        var data = new byte[a.Length + b.Length - 44];
+        Buffer.BlockCopy(a, 0, data, 0, a.Length);
+        Buffer.BlockCopy(b, 44, data, a.Length, b.Length - 44);
+        BitConverter.GetBytes(data.Length - 8).CopyTo(data, 4);
+        BitConverter.GetBytes(data.Length - 44).CopyTo(data, 40);
+        return data;
+    }
+
+    private bool _finished;
+
+    private void FinishRehearsal()
+    {
+        if (Mode == ShowMode.Normal || _finished) return;
+        _finished = true;
+        EndTake();
+        _clockTimer.Stop();
+        if (Doc == null || SlideTimes.Count == 0) return;
+        if (!AskToKeep) return;
+        double total = SlideTimes.Values.Sum();
+        bool keep = Mode == ShowMode.Rehearse
+            ? HawkDialog.Confirm("Keep the new slide timings?", $"Your talk took {Clock(total)} over {SlideTimes.Count} slide{(SlideTimes.Count == 1 ? "" : "s")}. Keep these timings so the slides move on by themselves in the show?", "Keep timings", "Don't keep", Ic.Timer)
+            : HawkDialog.Confirm("Keep your recording?", Takes.Count > 0
+                ? $"You recorded narration on {Takes.Count} slide{(Takes.Count == 1 ? "" : "s")} ({Clock(total)} in all). Keep the narration and timings on the slides?"
+                : $"Keep the timings you recorded ({Clock(total)} over {SlideTimes.Count} slides)?", "Keep", "Discard", Ic.Record);
+        if (keep) Apply();
+    }
+
+    /// <summary>Puts the rehearsed timings (and recorded narration) on the slides. Returns the slides changed.</summary>
+    public int Apply()
+    {
+        if (Doc == null) return 0;
+        int changed = 0;
+        foreach (var (id, seconds) in SlideTimes)
+        {
+            var s = Doc.Pres.Slides.FirstOrDefault(x => x.Id == id);
+            if (s == null) continue;
+            s.AdvanceAfter = Math.Max(1, Math.Round(seconds));
+            if (Takes.TryGetValue(id, out var wav)) Narration.Set(Doc.Pres, s, wav);
+            changed++;
+        }
+        if (changed > 0)
+        {
+            Doc.Pres.UseTimings = true;
+            Doc.Commit();
+            Toaster.Show(Mode == ShowMode.Rehearse ? $"Timings kept on {changed} slide{(changed == 1 ? "" : "s")}." : $"Recording kept on {changed} slide{(changed == 1 ? "" : "s")}.");
+        }
+        SlideTimes.Clear();
+        Takes.Clear();
+        return changed;
     }
 
     // ===== Pen, highlighter, eraser, laser =====
@@ -443,6 +670,7 @@ public sealed class SlideShowWindow : Window
             Canvas.SetLeft(_laser, at.X - _laser.Width / 2);
             Canvas.SetTop(_laser, at.Y - _laser.Height / 2);
         }
+        if (Tool == ShowTool.Arrow) Cursor = LinkAt(e.GetPosition(_surface)) != null ? Cursors.Hand : Cursors.Arrow;
         if (Screenshots.IsRunning || SelfTest.IsRunning) return;
         if (_toolbar.Opacity < 1) _toolbar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
         _toolbarTimer.Stop();

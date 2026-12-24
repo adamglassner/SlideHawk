@@ -184,4 +184,16 @@ public static class Ic
     public const string PenSparkle = "\uE0B1"; // pen_sparkle
     public const string Morph = "\uE0B2"; // shape_union
     public const string Maximize = "\uE0B3"; // arrow_maximize
+    public const string Send = "\uE0B4"; // send
+    public const string Link = "\uE0B5"; // link
+    public const string Symbols = "\uE0B6"; // symbols
+    public const string Diagram = "\uE0B7"; // diagram
+    public const string Screenshot = "\uE0B8"; // screenshot
+    public const string Footer = "\uE0B9"; // document_footer
+    public const string Compare = "\uE0BA"; // branch_compare
+    public const string Flag = "\uE0BB"; // flag
+    public const string Shield = "\uE0BC"; // shield_checkmark
+    public const string RecordStop = "\uE0BD"; // record_stop
+    public const string MicRecord = "\uE0BE"; // mic_record
+    public const string CalendarDate = "\uE0BF"; // calendar_date
 }

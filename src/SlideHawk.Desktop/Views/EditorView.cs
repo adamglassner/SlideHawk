@@ -397,6 +397,7 @@ public sealed partial class EditorView : UserControl
             switch (e.Key)
             {
                 case Key.B: Canvas.Toggle("bold"); e.Handled = true; break;
+                case Key.K: EditLink(); e.Handled = true; break;
                 case Key.I: Canvas.Toggle("italic"); e.Handled = true; break;
                 case Key.U: Canvas.Toggle("underline"); e.Handled = true; break;
                 case Key.E: Canvas.SetAlign(TextAlign.Center); e.Handled = true; break;

@@ -222,7 +222,20 @@ public sealed partial class EditorView
         Sep();
         Big("Video", Ic.Video, InsertVideo, "Insert a video from your PC (MP4, WMV, AVI, MOV)");
         Big("Audio", Ic.Audio, InsertAudio, "Insert a sound or music (MP3, WAV, WMA, M4A)");
-        Soon("Recording", Ic.Record, "Screen recording", "is coming in 0.4");
+        Sep();
+        Button? diagram = null;
+        diagram = Big("Diagram", Ic.Diagram, () => InsertDiagram(), "Steps, a cycle, a timeline, a pyramid or a hierarchy made of shapes (uses the selected text box's lines)");
+        Button? art = null;
+        art = Big("Text art", Ic.TextEffects, () => ShowTextArt(art!), "Big styled text", dropdown: true);
+        Big("Screenshot", Ic.Screenshot, InsertScreenshot, "Take a picture of your screen and put it on the slide");
+        Sep();
+        Big("Link", Ic.Link, EditLink, "Link what's selected to a web page, email, file or slide (Ctrl+K)");
+        Button? sym = null;
+        sym = Big("Symbol", Ic.Symbols, () => ShowSymbols(sym!), "Arrows, check marks, currency, math and more", dropdown: true);
+        Button? date = null;
+        date = Big("Date & time", Ic.CalendarDate, () => ShowDateTime(date!), "Type today's date or time", dropdown: true);
+        Big("Header & footer", Ic.Footer, EditHeaderFooter, "Slide numbers, the date and a footer on every slide");
+        Soon("Equation", Ic.Symbols, "Equations", "are coming in a later release");
     }
 
     // ----- Design -----
@@ -377,8 +390,21 @@ public sealed partial class EditorView
         var loop = Big("Loop", Ic.Sync, () => { Doc.Pres.Loop = !Doc.Pres.Loop; Doc.Commit(); SetTab("Slide Show"); }, "Keep playing until Esc (for kiosks)");
         if (Doc.Pres.Loop) loop.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
         Sep();
-        Soon("Rehearse", Ic.Timer, "Rehearsing timings", "is coming in 0.4");
-        Soon("Record", Ic.Record, "Recording a slide show", "is coming in 0.4");
+        Big("Rehearse", Ic.Timer, () => MainWindow.Instance?.Present(Doc, null, ShowMode.Rehearse), "Practice your talk and keep how long each slide takes");
+        Button? record = null;
+        record = Big("Record", Ic.MicRecord, () => ShowMenu(record!, m =>
+        {
+            void I(string text, Action act) { var mi = new MenuItem { Header = text }; mi.Click += (_, _) => act(); m.Items.Add(mi); }
+            I("Record from the beginning…", () => MainWindow.Instance?.Present(Doc, null, ShowMode.Record));
+            I("Record from this slide…", () => MainWindow.Instance?.Present(Doc, Current, ShowMode.Record));
+            m.Items.Add(new Separator());
+            I("Clear narration on this slide", () => { if (Narration.Clear(Doc.Pres, [Current]) > 0) Doc.Commit(Current.Id); });
+            I("Clear all narration", () => { if (Narration.Clear(Doc.Pres, Doc.Pres.Slides) > 0) Doc.Commit(); });
+            I("Clear timings on this slide", () => { Current.AdvanceAfter = null; Doc.Commit(Current.Id); });
+            I("Clear all timings", () => { foreach (var s in Doc.Pres.Slides) s.AdvanceAfter = null; Doc.Commit(); });
+        }), "Record your voice and timings while you present", dropdown: true);
+        var timings = Big("Use timings", Ic.Clock, () => { Doc.Pres.UseTimings = !Doc.Pres.UseTimings; Doc.Commit(); SetTab("Slide Show"); }, "Let slides with a time move on by themselves");
+        if (Doc.Pres.UseTimings) timings.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
         Soon("Captions", Ic.Translate, "Live captions", "are coming in a later release");
     }
 
@@ -386,12 +412,20 @@ public sealed partial class EditorView
     {
         var spell = Big("Spelling", Ic.Check, () => { App.Settings.SpellCheck = !App.Settings.SpellCheck; App.Settings.Save(); Toaster.Show(App.Settings.SpellCheck ? "Spelling is checked as you type." : "Spell check is off."); SetTab("Review"); }, "Underline misspelled words while you edit text");
         if (App.Settings.SpellCheck) spell.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
-        Soon("Accessibility", Ic.Accessibility, "The accessibility checker", "is coming in 0.4");
+        int issues = Accessibility.Check(Doc.Pres).Count(i => i.Severity != A11ySeverity.Tip);
+        Big(issues > 0 ? $"Accessibility ({issues})" : "Accessibility", Ic.Accessibility, () => MainWindow.Instance?.GoTo("share"), "Check for missing alt text, titles and hard-to-read text");
         Soon("Translate", Ic.Translate, "Translation", "is coming in a later release");
         Sep();
-        Soon("New comment", Ic.Comment, "Comments", "are coming in 0.4");
-        Soon("Compare", Ic.Slides, "Comparing presentations", "is coming in 0.4");
-        Soon("History", Ic.History, "Version history", "is coming in 0.4");
+        Big("New comment", Ic.Comment, NewComment, "Comment on this slide or what's selected");
+        Big("Previous", Ic.ArrowUp, () => NextComment(-1), "The previous slide with open comments");
+        Big("Next", Ic.ArrowDown, () => NextComment(1), "The next slide with open comments");
+        var pane = Big("Comments", Ic.Comments, ToggleCommentsPane, "Show or hide the comments pane");
+        if (CommentsPaneVisible) pane.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
+        var markers = Big("Show markers", Ic.Flag, () => { Canvas.ShowCommentMarkers = !Canvas.ShowCommentMarkers; SetTab("Review"); }, "Show or hide comment markers on the slide");
+        if (Canvas.ShowCommentMarkers) markers.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
+        Sep();
+        Big("Compare", Ic.Compare, () => MainWindow.Instance?.CompareWithFile(), "Compare with another presentation and take their changes");
+        Big("History", Ic.History, () => MainWindow.Instance?.GoTo("share"), "Earlier versions saved each time you saved");
     }
 
     private void ViewTab()
