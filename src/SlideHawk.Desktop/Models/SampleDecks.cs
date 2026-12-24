@@ -1,3 +1,5 @@
+using SlideHawk.Services;
+
 namespace SlideHawk.Models;
 
 /// <summary>The built-in themes and the sample presentations (shown on Home and used as templates).</summary>
@@ -43,7 +45,52 @@ public static class SampleDecks
 
 
     /// <summary>Built fresh each time, so opening a sample never changes the original.</summary>
-    public static Presentation[] Create() =>
+    public static Presentation[] Create()
+    {
+        var decks = Build();
+        Showcase(decks);
+        return decks;
+    }
+
+    /// <summary>Animations and a Morph slide in the samples, to show those features off.</summary>
+    private static void Showcase(Presentation[] decks)
+    {
+        void Animate(Slide s, AnimEffect effect, AnimDirection dir = AnimDirection.Bottom)
+        {
+            foreach (var e in s.Elements.Where(e => e.Role is "body" or "body2" or "chart" or "picture" || e is TableElement).OrderBy(e => e.X).ThenBy(e => e.Y))
+                s.Animations.Add(new SlideAnimation { ElementId = e.Id, Effect = effect, Direction = dir, Duration = AnimationOps.DefaultDuration(effect) });
+        }
+        // Roadmap: the agenda builds; the goals fly in
+        var roadmap = decks[0];
+        Animate(roadmap.Slides[1], AnimEffect.FloatIn);
+        // Astronomy: the Sun slide morphs into a full-bleed picture; rocky planets build one by one
+        var astro = decks[2];
+        var sun = astro.Slides[2];
+        var big = SlideFactory.CloneSlide(sun);
+        big.Transition = TransitionKind.Morph;
+        big.TransitionDuration = 1.2;
+        big.Notes = "Morph: the picture glides out to fill the whole slide.";
+        foreach (var e in big.Elements.Where(e => e.Role == "body").ToList()) big.Elements.Remove(e);
+        if (big.Elements.OfType<PictureElement>().FirstOrDefault() is PictureElement pic) { pic.X = 0; pic.Y = 0; pic.W = astro.Width; pic.H = astro.Height; pic.CornerRadius = 0; pic.Shadow = false; }
+        if (big.TitleElement is TextFrame title) { title.X = 72; title.Y = astro.Height - 170; title.W = 900; title.H = 110; title.Color = "#FFFFFF"; title.Shadow = true; big.Elements.Remove(title); big.Elements.Add(title); }
+        big.Animations.Clear();
+        astro.Slides.Insert(3, big);
+        astro.Renumber();
+        if (astro.Slides.FirstOrDefault(s => s.Title == "Four small worlds") is Slide rocky)
+        {
+            var body = rocky.Elements.FirstOrDefault(e => e.Role == "body");
+            if (body != null) rocky.Animations.Add(new SlideAnimation { ElementId = body.Id, Effect = AnimEffect.Wipe, Direction = AnimDirection.Left, Duration = 0.8 });
+        }
+        // Q4: the chart wipes up, the table fades in
+        var q4 = decks[3];
+        if (q4.Slides.FirstOrDefault(s => s.Elements.Any(e => e is ChartElement)) is Slide chartSlide)
+            foreach (var c in chartSlide.Elements.OfType<ChartElement>())
+                chartSlide.Animations.Add(new SlideAnimation { ElementId = c.Id, Effect = AnimEffect.Wipe, Direction = AnimDirection.Bottom, Duration = 0.9 });
+        if (q4.Slides.FirstOrDefault(s => s.Elements.Any(e => e is TableElement)) is Slide tableSlide)
+            Animate(tableSlide, AnimEffect.Fade);
+    }
+
+    private static Presentation[] Build() =>
     [
         Deck("Bytehawk 2027 Roadmap", "Company", "Bytehawk Studio", Midnight, 0,
             "Where the studio is today, the Hawk suite and the goals for next year.",
@@ -162,7 +209,7 @@ public static class SampleDecks
 
     public static DeckTheme? FindTheme(string name) => Themes.FirstOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    private static Presentation Deck(string name, string category, string author, DeckTheme theme, int days, string description, Slide[] slides)
+    internal static Presentation Deck(string name, string category, string author, DeckTheme theme, int days, string description, Slide[] slides)
     {
         var p = new Presentation
         {
@@ -175,7 +222,7 @@ public static class SampleDecks
     }
 
     /// <summary>Adds a table under the title.</summary>
-    private static Slide Table(Slide s, string[][] rows)
+    internal static Slide Table(Slide s, string[][] rows)
     {
         s.Elements.Add(new TableElement
         {
@@ -186,7 +233,7 @@ public static class SampleDecks
     }
 
     /// <summary>One sample slide, built from its layout's placeholders.</summary>
-    private static Slide S(SlideLayout layout, string title = "", string? subtitle = null, string[]? bullets = null,
+    internal static Slide S(SlideLayout layout, string title = "", string? subtitle = null, string[]? bullets = null,
         string? leftTitle = null, string? rightTitle = null, string[]? right = null, string? big = null, string? kicker = null,
         string[]? chartLabels = null, double[]? chartValues = null, string valueFormat = "{0:0.##}",
         PictureKind picture = PictureKind.None, string notes = "", TransitionKind transition = TransitionKind.Fade)

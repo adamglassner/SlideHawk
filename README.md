@@ -4,7 +4,7 @@
 
 A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk suite. It does the same job as Microsoft PowerPoint: build slide decks with themes and layouts, write speaker notes, rehearse in Presenter view and play the slide show full screen. It uses Bytehawk's Hawkline look (the same left sidebar as GuardHawk, LedgerHawk, NoteHawk and PlanHawk).
 
-> **0.2.0:** a working editor. Make slides, edit them, open and save `.slidehawk` and PowerPoint `.pptx` files, export PDF and pictures, and print. Animations, Outline, Templates, recording and review are still marked **coming soon** (0.3 and 0.4).
+> **0.3.0:** animations, Morph, video and sound, Outline view, templates, and pen, laser and zoom in the slide show, on top of 0.2's editor, `.pptx` files, PDF export and printing. Rehearsing, recording and review are still marked **coming soon** (0.4).
 
 ## What it does
 
@@ -16,13 +16,16 @@ A free presentation app for Windows from **Bytehawk Studio**, part of the Hawk s
 - **Transitions:** fade, push, wipe, zoom and morph (a smooth cross-fade for now) with speed, on-click and after-N-seconds timing, per slide or for the whole deck, and looping kiosk shows.
 - **Files:** SlideHawk's own `.slidehawk` file, and PowerPoint `.pptx` open and save (text, shapes, pictures, tables, notes, sections, transitions, hidden slides and theme colors; charts are saved as pictures). Recent files, drag a file onto the window, Open with from Explorer, and a recovery copy if SlideHawk closes before you save.
 - **Export and print:** PDF of slides, notes pages or handouts (1, 2, 3 with lines, 4, 6 or 9 per page), PNG or JPEG of every slide, and printing of the same layouts.
-- **Present:** full screen from the start (F5) or the current slide (Shift+F5), hidden slides skipped, automatic timings, black or white screen (B / W), type a number and Enter to jump, Esc to end. Presenter view with the next slide, notes and a timer.
+- **Animations:** 22 entrance, emphasis and exit effects with click, with-previous and after-previous timing, an animation pane, the Animation Painter and Build slide, plus an Animations page for the whole deck.
+- **Morph:** things on both slides glide into place.
+- **Video and sound:** insert, trim, loop, play automatically or on click, background music across slides.
+- **Outline view and templates:** write the deck as an outline (import and export text or Markdown), and start from built-in templates or your own.
+- **Present:** full screen from the start (F5) or the current slide (Shift+F5), hidden slides skipped, automatic timings, black or white screen (B / W), type a number and Enter to jump, Esc to end; pen, highlighter, eraser, laser pointer and zoom, and keep your ink afterwards. Presenter view with the next slide, notes and a timer.
 - **Slide Sorter, Insert gallery, Home** with recent files, samples and themes, and **Settings** for spelling, guides, grid, defaults for new presentations, recovery, slide show and export quality.
 - Light and dark mode.
 
 ## Coming next
 
-- **0.3:** animations with an animation pane, Outline view, templates, real Morph, pen/laser/zoom in the slide show, video and audio.
 - **0.4:** rehearse timings and record narration, comments, version history, compare, accessibility checker, the rest of Insert.
 
 ## Run it

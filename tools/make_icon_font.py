@@ -47,6 +47,11 @@ ICONS = [
     ('Circle', 'circle'), ('Triangle', 'triangle'), ('Diamond', 'diamond'), ('Heart', 'heart'), ('LineH', 'line_horizontal_1'),
     ('Resize', 'resize'), ('SaveCopy', 'save_copy'), ('FolderAdd', 'folder_add'), ('DocAdd', 'document_add'), ('TextEdit', 'slide_text_edit'),
     ('Move', 'arrow_move'), ('Group', 'group'), ('Eyedropper', 'eyedropper'), ('Next', 'arrow_next'), ('Previous', 'arrow_previous'),
+
+    ('Highlighter', 'highlight'), ('Eraser', 'eraser'), ('Laser', 'target'), ('Audio', 'music_note_2'), ('ArrowUp', 'arrow_up'),
+    ('ArrowDown', 'arrow_down'), ('Animation', 'star_emphasis'), ('Entrance', 'arrow_enter'), ('Emphasis', 'flash'), ('Exit', 'eye_off'),
+    ('Repeat', 'arrow_repeat_all'), ('Mute', 'speaker_mute'), ('VideoClip', 'video_clip'), ('Tap', 'tap_single'), ('Timeline', 'timeline'),
+    ('BookOpen', 'book_open'), ('OutlineTree', 'text_bullet_list_tree'), ('PenSparkle', 'pen_sparkle'), ('Morph', 'shape_union'), ('Maximize', 'arrow_maximize'),
 ]
 CP = {name: 0xE000 + i for i, (name, _) in enumerate(ICONS)}
 

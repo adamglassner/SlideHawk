@@ -62,6 +62,7 @@ public sealed partial class EditorView
             case "Review": ReviewTab(); break;
             case "View": ViewTab(); break;
         }
+        Canvas.ShowAnimationTags = tab == "Animations" || _formatPane.AnimationMode;
         UpdateRibbonState();
     }
 
@@ -219,8 +220,8 @@ public sealed partial class EditorView
             }
         }), "Insert a chart", dropdown: true);
         Sep();
-        Soon("Video", Ic.Video, "Video on slides", "is coming in 0.3");
-        Soon("Audio", Ic.Speaker, "Audio on slides", "is coming in 0.3");
+        Big("Video", Ic.Video, InsertVideo, "Insert a video from your PC (MP4, WMV, AVI, MOV)");
+        Big("Audio", Ic.Audio, InsertAudio, "Insert a sound or music (MP3, WAV, WMA, M4A)");
         Soon("Recording", Ic.Record, "Screen recording", "is coming in 0.4");
     }
 
@@ -333,7 +334,7 @@ public sealed partial class EditorView
         foreach (var kind in Enum.GetValues<TransitionKind>())
         {
             var k = kind;
-            var b = Big(kind.ToString(), kind == TransitionKind.None ? Ic.Dismiss : Ic.Transition, () => { SlideOps.SetTransition(Doc, targets, k); SetTab("Transitions"); }, kind == TransitionKind.Morph ? "Morph (plays as a smooth cross-fade for now)" : $"{kind} transition");
+            var b = Big(kind.ToString(), kind == TransitionKind.None ? Ic.Dismiss : Ic.Transition, () => { SlideOps.SetTransition(Doc, targets, k); SetTab("Transitions"); }, kind == TransitionKind.Morph ? "Morph: things on both slides glide into place (duplicate a slide, then move or resize things)" : $"{kind} transition");
             if (Current.Transition == kind) b.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
         }
         Sep();
@@ -364,16 +365,6 @@ public sealed partial class EditorView
     }
 
     // ----- Animations, Slide Show, Review, View -----
-
-    private void AnimationsTab()
-    {
-        Soon("Add animation", Ic.Sparkle, "Animations", "are coming in 0.3");
-        Soon("Effects", Ic.Wand, "Animation effects", "are coming in 0.3");
-        Soon("Pane", Ic.Layer, "The animation pane", "is coming in 0.3");
-        Sep();
-        Soon("Preview", Ic.Play, "Previewing animations", "is coming in 0.3");
-        Soon("Timing", Ic.Clock, "Animation timing", "is coming in 0.3");
-    }
 
     private void ShowTab()
     {
@@ -407,7 +398,7 @@ public sealed partial class EditorView
     {
         Big("Normal", Ic.Slide, () => Toaster.Show("You're in Normal view."));
         Big("Slide Sorter", Ic.Sorter, () => MainWindow.Instance?.OpenSlide(Current, "sorter"));
-        Soon("Outline", Ic.Outline, "Outline view", "is coming in 0.3");
+        Big("Outline", Ic.Outline, () => MainWindow.Instance?.OpenSlide(Current, "outline"), "Edit every slide's text as an outline");
         Big("Notes", Ic.Note, ToggleNotes, "Show or hide speaker notes");
         Big("Format pane", Ic.Settings, ToggleFormatPane, "Show or hide the pane on the right");
         Sep();

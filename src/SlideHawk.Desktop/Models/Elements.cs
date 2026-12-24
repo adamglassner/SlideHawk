@@ -10,6 +10,7 @@ namespace SlideHawk.Models;
 [JsonDerivedType(typeof(PictureElement), "picture")]
 [JsonDerivedType(typeof(TableElement), "table")]
 [JsonDerivedType(typeof(ChartElement), "chart")]
+[JsonDerivedType(typeof(MediaClip), "media")]
 public abstract class SlideElement
 {
     public string Id { get; set; } = Ids.New();
@@ -29,6 +30,10 @@ public abstract class SlideElement
     public string Role { get; set; } = "";
     /// <summary>Description for screen readers and the accessibility checker.</summary>
     public string AltText { get; set; } = "";
+    /// <summary>Ties copies of an element on duplicated slides together, so Morph moves it from one slide to the next.</summary>
+    public string? MorphKey { get; set; }
+
+    [JsonIgnore] public string MorphId => MorphKey ?? Id;
 
     [JsonIgnore] public abstract string KindName { get; }
 
@@ -210,6 +215,36 @@ public sealed class PictureElement : SlideElement
     public bool Shadow { get; set; }
 
     [JsonIgnore] public override string KindName => Role == "picture" && MediaId == null && Illustration == PictureKind.None ? "Picture placeholder" : "Picture";
+}
+
+public enum MediaKind { Video, Audio }
+
+/// <summary>A video or a sound on a slide. The file lives in <see cref="Presentation.Media"/>; the poster is a
+/// picture shown when it isn't playing (a frame of the video, or nothing for sound).</summary>
+public sealed class MediaClip : SlideElement
+{
+    public MediaKind Kind { get; set; } = MediaKind.Video;
+    public string? MediaId { get; set; }
+    public string? PosterId { get; set; }
+    /// <summary>The original file name, shown in the editor.</summary>
+    public string FileName { get; set; } = "";
+    /// <summary>Starts playing when the slide comes up in the slide show (otherwise on click).</summary>
+    public bool AutoPlay { get; set; } = true;
+    public bool Loop { get; set; }
+    /// <summary>Keeps playing on the following slides (audio only, like background music).</summary>
+    public bool PlayAcrossSlides { get; set; }
+    /// <summary>Hides the sound icon during the slide show.</summary>
+    public bool HideDuringShow { get; set; }
+    /// <summary>0 to 1.</summary>
+    public double Volume { get; set; } = 0.8;
+    /// <summary>Seconds trimmed from the start and end.</summary>
+    public double TrimStart { get; set; }
+    public double TrimEnd { get; set; }
+    /// <summary>Length in seconds, when known.</summary>
+    public double Length { get; set; }
+    public double CornerRadius { get; set; }
+
+    [JsonIgnore] public override string KindName => Kind == MediaKind.Video ? "Video" : "Audio";
 }
 
 public sealed class TableElement : SlideElement

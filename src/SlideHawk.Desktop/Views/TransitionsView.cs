@@ -57,7 +57,7 @@ public sealed class TransitionsView : UserControl
         foreach (var k in kinds)
         {
             var kind = k;
-            var b = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), Content = k.ToString(), ToolTip = k == TransitionKind.Morph ? "Morph plays as a smooth cross-fade until real morphing arrives in 0.3" : $"{k} transition" };
+            var b = new Button { Style = Ui.S("GhostButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), Content = k.ToString(), ToolTip = k == TransitionKind.Morph ? "Morph: things on both slides glide into place. Duplicate a slide, then move, resize or recolor things on the copy." : $"{k} transition" };
             b.Click += (_, _) => SlideOps.SetTransition(_doc, Targets, kind);
             System.Windows.Automation.AutomationProperties.SetName(b, $"All {k}");
             chips.Children.Add(b);

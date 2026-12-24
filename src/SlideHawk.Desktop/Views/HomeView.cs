@@ -36,7 +36,7 @@ public sealed class HomeView : UserControl
             root.Children.Add(grid);
         }
 
-        root.Children.Add(SectionHeader("Start from a sample", null, null));
+        root.Children.Add(SectionHeader("Start from a sample", "All templates", () => MainWindow.Instance?.GoTo("templates")));
         var samples = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, -16, 24) };
         var decks = SampleDecks.Create();
         for (int i = 0; i < decks.Length; i++)

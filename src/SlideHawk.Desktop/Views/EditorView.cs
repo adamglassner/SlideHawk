@@ -27,6 +27,7 @@ public sealed partial class EditorView : UserControl
     public bool ZoomToFit { get; private set; } = true;
 
     private readonly FormatPane _formatPane;
+    private readonly Grid _workGrid = new();
     private readonly Border _notesPane;
     private readonly TextBox _notes = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0), FontSize = 14 };
     private readonly DispatcherTimer _notesTimer = new() { Interval = TimeSpan.FromMilliseconds(700) };
@@ -78,7 +79,8 @@ public sealed partial class EditorView : UserControl
         stageHost.Children.Add(shadow);
         _scroll.Content = stageHost;
         _scroll.SizeChanged += (_, _) => { if (ZoomToFit) ApplyZoom(); };
-        workspace.Child = _scroll;
+        _workGrid.Children.Add(_scroll);
+        workspace.Child = _workGrid;
         workspace.AllowDrop = true;
         workspace.Drop += OnDropFiles;
         workspace.PreviewMouseWheel += (_, e) =>
@@ -201,6 +203,7 @@ public sealed partial class EditorView : UserControl
     public void ShowSlide(Slide slide, bool fromThumbnails = false)
     {
         if (!Doc.Pres.Slides.Contains(slide)) slide = Doc.Pres.Slides[0];
+        StopPreview();
         SaveNotes();
         Canvas.EndEdit();
         if (Canvas.Slide != slide || Canvas.Selection.Count > 0) Canvas.ClearSelection();
@@ -276,7 +279,9 @@ public sealed partial class EditorView : UserControl
 
     private void OnSelectionChanged()
     {
+        PaintIfArmed();
         _formatPane.Show();
+        if (CurrentTab == "Animations" && !Canvas.IsEditingText) SetTab("Animations");
         UpdateRibbonState();
     }
 
@@ -598,8 +603,10 @@ public sealed partial class EditorView : UserControl
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         var pics = files.Where(Pictures.IsPicture).ToList();
-        if (pics.Count == 0) return;
-        InsertPictureFiles(pics);
+        var media = files.Where(f => IsVideo(f) || IsAudio(f)).ToList();
+        if (pics.Count == 0 && media.Count == 0) return;
+        if (pics.Count > 0) InsertPictureFiles(pics);
+        foreach (var m in media) InsertMediaFile(m);
         e.Handled = true;
     }
 

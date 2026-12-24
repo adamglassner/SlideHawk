@@ -84,6 +84,8 @@ public sealed class Slide
     public bool Hidden { get; set; }
     /// <summary>When set, a new section with this name starts at this slide.</summary>
     public string? SectionName { get; set; }
+    /// <summary>Played in order; see <see cref="Models.Animations.Steps"/>.</summary>
+    public List<SlideAnimation> Animations { get; set; } = [];
 
     // Filled in by Presentation.Renumber
     [JsonIgnore] public Presentation Presentation { get; internal set; } = null!;
@@ -201,14 +203,24 @@ public sealed class Presentation
 
     public byte[]? MediaData(string? id) => id != null && Media.TryGetValue(id, out var m) ? m.Data : null;
 
-    /// <summary>Removes stored pictures nothing uses any more (done when saving).</summary>
+    /// <summary>Every media file an element uses (picture, video, sound, poster).</summary>
+    public static IEnumerable<string> MediaIds(SlideElement e)
+    {
+        if (e is PictureElement { MediaId: string m }) yield return m;
+        if (e is MediaClip me)
+        {
+            if (me.MediaId != null) yield return me.MediaId;
+            if (me.PosterId != null) yield return me.PosterId;
+        }
+    }
+
     public void PruneMedia()
     {
         var used = new HashSet<string>();
         foreach (var s in Slides)
         {
             if (s.Background?.MediaId is string b) used.Add(b);
-            foreach (var e in s.Elements) if (e is PictureElement { MediaId: string m }) used.Add(m);
+            foreach (var id in s.Elements.SelectMany(MediaIds)) used.Add(id);
         }
         foreach (var id in Media.Keys.Where(k => !used.Contains(k)).ToList()) Media.Remove(id);
     }

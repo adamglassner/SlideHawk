@@ -66,6 +66,10 @@ public static class SelfTest
         await EditorTests(window);
         await WindowFileTests(window);
         await ShowTests(window);
+        await AnimationTests(window);
+        await MediaTests(window);
+        await OutlineAndTemplateTests(window);
+        await InkAndZoomTests(window);
 
         Lines.Add(_failures == 0 ? "ALL PASSED" : $"{_failures} FAILED");
         try { File.WriteAllLines(OutputFile!, Lines); } catch { /* nothing else we can do */ }
@@ -284,7 +288,7 @@ public static class SelfTest
                 string name = window.Doc.Pres.Title;
                 foreach (var module in ModuleCatalog.All)
                 {
-                    if (index > 0 && module.Key is not ("home" or "design" or "transitions" or "media")) continue;
+                    if (index > 0 && module.Key is not ("home" or "design" or "transitions" or "media" or "outline" or "animations")) continue;
                     await Check($"{mode}: {module.Title} ({name})", async () =>
                     {
                         window.GoTo(module.Key, force: true);
@@ -483,6 +487,300 @@ public static class SelfTest
         });
     }
 
+    // ===== 0.3: animations, Morph, media, outline, templates, ink =====
+
+    private static async Task AnimationTests(MainWindow window)
+    {
+        await Check("animations: steps, starts and click numbers", () =>
+        {
+            var p = new Presentation { Theme = SampleDecks.Themes[0] };
+            var s = SlideFactory.Create(SlideLayout.Blank, p);
+            p.Slides.Add(s);
+            p.Renumber();
+            var a = new ShapeElement { X = 100, Y = 100, W = 100, H = 100 };
+            var b = new ShapeElement { X = 300, Y = 100, W = 100, H = 100 };
+            var c = new ShapeElement { X = 500, Y = 100, W = 100, H = 100 };
+            s.Elements.AddRange([a, b, c]);
+            s.Animations.Add(new SlideAnimation { ElementId = a.Id, Effect = AnimEffect.Fade, Start = AnimStart.WithPrevious }); // plays when the slide arrives
+            s.Animations.Add(new SlideAnimation { ElementId = b.Id, Effect = AnimEffect.FlyIn, Start = AnimStart.OnClick });
+            s.Animations.Add(new SlideAnimation { ElementId = c.Id, Effect = AnimEffect.Zoom, Start = AnimStart.AfterPrevious, Duration = 1 });
+            s.Animations.Add(new SlideAnimation { ElementId = a.Id, Effect = AnimEffect.FadeOut, Start = AnimStart.OnClick });
+            var steps = Animations.Steps(s);
+            Expect(steps.Count == 3 && !steps[0].OnClick && steps[1].OnClick && steps[2].OnClick, $"{steps.Count} steps");
+            Expect(Math.Abs(steps[1].Items[1].Begin - 0.5) < 0.001, "after previous should start when the one before ends");
+            Expect(Animations.Clicks(s) == 2, "clicks");
+            var hidden = Animations.HiddenAtStart(s);
+            Expect(hidden.SetEquals([a.Id, b.Id, c.Id]), "entrances start hidden");
+            var numbers = Animations.ClickNumbers(s);
+            Expect(numbers[s.Animations[0].Id] == 0 && numbers[s.Animations[1].Id] == 1 && numbers[s.Animations[2].Id] == 1 && numbers[s.Animations[3].Id] == 2, "click numbers");
+            s.Elements.Remove(c);
+            Animations.Prune(s);
+            Expect(s.Animations.Count == 3, "prune");
+        });
+
+        await Check("animations: every effect plays to its end state", async () =>
+        {
+            var p = new Presentation { Theme = SampleDecks.Themes[2] };
+            var s = SlideFactory.Create(SlideLayout.Blank, p);
+            p.Slides.Add(s);
+            p.Renumber();
+            var effects = Enum.GetValues<AnimEffect>();
+            for (int i = 0; i < effects.Length; i++)
+            {
+                var e = new ShapeElement { X = 40 + i % 8 * 150, Y = 60 + i / 8 * 200, W = 120, H = 120, Fill = "accent" };
+                s.Elements.Add(e);
+                s.Animations.Add(new SlideAnimation { ElementId = e.Id, Effect = effects[i], Start = AnimStart.OnClick, Direction = (AnimDirection)(i % 4) });
+            }
+            var player = new SlidePlayer(s);
+            var host = new Window { Width = 400, Height = 260, Content = new System.Windows.Controls.Viewbox { Child = player.View }, ShowInTaskbar = false, Left = -2000 };
+            host.Show();
+            player.Start();
+            Expect(player.ClickCount == effects.Length, "clicks");
+            int clicks = 0;
+            while (player.Advance()) clicks++;
+            Expect(clicks == effects.Length, $"{clicks} clicks played");
+            await Idle();
+            for (int i = 0; i < effects.Length; i++)
+            {
+                var fe = player.VisualOf(s.Elements[i].Id)!;
+                var cat = Animations.Category(effects[i]);
+                if (cat == AnimCategory.Entrance) Expect(fe.Opacity > 0.99, $"{effects[i]} didn't end visible ({fe.Opacity})");
+                if (cat == AnimCategory.Exit && effects[i] is not (AnimEffect.WipeOut)) Expect(fe.Opacity < 0.01, $"{effects[i]} didn't end hidden ({fe.Opacity})");
+            }
+            host.Close();
+        });
+
+        await Check("Morph: duplicated slides pair up", () =>
+        {
+            var deck = SampleDecks.Create()[2];
+            var sun = deck.Slides[2];
+            var morph = deck.Slides[3];
+            Expect(morph.Transition == TransitionKind.Morph, "the sample's Morph slide is missing");
+            var match = Morph.Match(sun, morph);
+            Expect(match.Count == morph.Elements.Count, $"{match.Count} of {morph.Elements.Count} matched");
+            var copy = SlideFactory.CloneSlide(morph);
+            Expect(Morph.Match(morph, copy).Count == copy.Elements.Count, "a copy of a copy");
+            var other = deck.Slides[^1];
+            Expect(Morph.Match(sun, other).Count < other.Elements.Count, "unrelated slides shouldn't fully match");
+        });
+
+        await Check("slide show: animations take clicks, Morph plays", async () =>
+        {
+            window.OpenSample(2);
+            await Idle();
+            var p = window.Doc.Pres;
+            var rocky = p.Slides.First(s => s.Title == "Four small worlds");
+            int clicks = Animations.Clicks(rocky);
+            Expect(clicks == 1, "the sample should take one click");
+            var show = window.Present(window.Doc, rocky)!;
+            await Idle();
+            Expect(show.Current == rocky && show.Player!.HasMoreClicks, "should wait for a click");
+            var body = rocky.Elements.First(e => e.Role == "body");
+            Expect(show.Player.VisualOf(body.Id)!.Opacity < 0.01, "bullets should start hidden");
+            show.Next();
+            await Idle();
+            Expect(show.Current == rocky, "the first click should play the animation, not change slides");
+            Expect(show.Player.VisualOf(body.Id)!.Opacity > 0.99, "bullets didn't appear");
+            show.Next();
+            Expect(show.Current == rocky.Next, "the second click should go to the next slide");
+            show.Previous();
+            await Idle();
+            Expect(show.Current == rocky && show.Player!.VisualOf(body.Id)!.Opacity > 0.99, "going back shows the slide finished");
+            show.GoTo(4);
+            Expect(show.Current!.Transition == TransitionKind.Morph, "Morph slide");
+            show.Close();
+            await Idle();
+        });
+
+        await Check("editor: Animations tab, pane, painter and preview", async () =>
+        {
+            window.OpenSample(0);
+            await Idle();
+            var slide = window.Doc.Pres.Slides[2];
+            window.OpenSlide(slide, "slides");
+            await Idle();
+            var view = (EditorView)window.CurrentPage!;
+            view.SetTab("Animations");
+            var target = view.Current.Elements.First(e => e.Role == "title");
+            view.Canvas.Select(target);
+            view.ApplyEffect(AnimEffect.FlyIn);
+            Expect(view.Current.Animations.Count(a => a.ElementId == target.Id) == 1, "effect not added");
+            view.ApplyEffect(AnimEffect.Zoom);
+            Expect(view.Current.Animations.Single(a => a.ElementId == target.Id).Effect == AnimEffect.Zoom, "picking another effect should change it");
+            AnimationOps.Add(view.Doc, view.Current, [target], AnimEffect.Pulse);
+            Expect(view.Current.Animations.Count(a => a.ElementId == target.Id) == 2, "add animation");
+            if (!view.AnimationPaneVisible) view.ToggleAnimationPane();
+            await Idle();
+            Expect(view.AnimationPaneVisible, "pane");
+            var other = view.Current.Elements.FirstOrDefault(e => e != target && !e.Locked);
+            if (other != null)
+            {
+                AnimationOps.Paint(view.Doc, view.Current, view.Current.Animations.First(a => a.ElementId == target.Id).Clone(), [other]);
+                Expect(view.Current.Animations.Any(a => a.ElementId == other.Id), "painter");
+            }
+            AnimationOps.Move(view.Doc, view.Current, view.Current.Animations[^1], -1);
+            view.PreviewAnimations();
+            Expect(view.IsPreviewing, "preview");
+            view.StopPreview();
+            int built = AnimationOps.BuildSlide(view.Doc, view.Current);
+            Expect(built > 0 && view.Current.Animations.Count == built, "build slide");
+            view.ToggleAnimationPane();
+            view.Undo();
+            await Idle();
+            window.GoTo("animations", force: true);
+            await Idle();
+            Expect(((AnimationsView)window.CurrentPage!).RowCount == window.Doc.Pres.Slides.Count, "Animations page rows");
+        });
+
+        await Check("animations survive .slidehawk round trips and are dropped cleanly from .pptx", () =>
+        {
+            var deck = SampleDecks.Create()[2];
+            var path = Path.Combine(Temp, "anim" + PresentationFile.Extension);
+            PresentationFile.Save(deck, path);
+            var back = PresentationFile.Load(path);
+            Expect(back.Slides.Sum(s => s.Animations.Count) == deck.Slides.Sum(s => s.Animations.Count) && back.Slides.Sum(s => s.Animations.Count) > 0, "animations lost");
+            Expect(back.Slides[3].Elements.All(e => e.MorphKey != null), "Morph keys lost");
+            var pptx = Path.Combine(Temp, "anim.pptx");
+            PresentationFile.Save(deck, pptx);
+            Expect(PresentationFile.Load(pptx).Slides.Count == deck.Slides.Count, "pptx");
+        });
+    }
+
+    private static async Task MediaTests(MainWindow window)
+    {
+        await Check("video and audio: insert, draw, save, play in the show", async () =>
+        {
+            window.NewPresentation();
+            window.GoTo("slides", force: true);
+            await Idle();
+            var view = (EditorView)window.CurrentPage!;
+            var fake = Path.Combine(Temp, "clip.mp4");
+            File.WriteAllBytes(fake, Enumerable.Range(0, 4096).Select(i => (byte)(i % 251)).ToArray());
+            var song = Path.Combine(Temp, "song.mp3");
+            File.WriteAllBytes(song, Enumerable.Range(0, 2048).Select(i => (byte)(i % 199)).ToArray());
+            var video = view.InsertMediaFile(fake) ?? throw new InvalidOperationException("video not inserted");
+            var audio = view.InsertMediaFile(song) ?? throw new InvalidOperationException("audio not inserted");
+            Expect(video.Kind == MediaKind.Video && audio.Kind == MediaKind.Audio, "kinds");
+            view.Canvas.Select(video);
+            view.Canvas.Change(x => ((MediaClip)x).Loop = true, x => x == video);
+            view.Canvas.Select(audio);
+            view.Canvas.Change(x => { ((MediaClip)x).PlayAcrossSlides = true; ((MediaClip)x).HideDuringShow = true; }, x => x == audio);
+            Expect(SlideImages.Render(view.Current, 640).PixelWidth == 640, "render");
+            var p = window.Doc.Pres;
+            var path = Path.Combine(Temp, "media" + PresentationFile.Extension);
+            PresentationFile.Save(p, path);
+            var back = PresentationFile.Load(path);
+            var v2 = back.Slides[0].Elements.OfType<MediaClip>().First(m => m.Kind == MediaKind.Video);
+            Expect(v2.Loop && back.MediaData(v2.MediaId)!.Length == 4096, "video didn't survive saving");
+            var pptx = Path.Combine(Temp, "media.pptx");
+            PresentationFile.Save(p, pptx);
+            Expect(PresentationFile.Load(pptx).Slides[0].Elements.OfType<PictureElement>().Any(), "video should become a picture in .pptx");
+            Expect(MediaCache.PathFor(p, video.MediaId!) is string cached && File.Exists(cached), "media cache");
+            var show = window.Present(window.Doc)!;
+            await Idle();
+            Expect(show.Player!.AcrossSlides.Count == 1, "background sound");
+            Expect(show.Player.VisualOf(audio.Id)!.Visibility == Visibility.Hidden, "hidden sound icon");
+            Expect(show.Player.HasMediaAt(new Point(video.X + 10, video.Y + 10)), "video hit test");
+            show.Close();
+            await Idle();
+            SlideClipboard.CopyElements([video], p);
+            var pasted = SlideClipboard.PasteElements(new Presentation());
+            Expect(pasted.Count == 1 && pasted[0] is MediaClip, "copy and paste a video");
+        });
+    }
+
+    private static async Task OutlineAndTemplateTests(MainWindow window)
+    {
+        await Check("outline: export, import, levels", () =>
+        {
+            var deck = SampleDecks.Create()[0];
+            var text = OutlineOps.Export(deck);
+            Expect(text.Split('\n').Count(l => l.Length > 0 && !l.StartsWith('\t')) == deck.Slides.Count, "one top-level line per slide");
+            var p = new Presentation { Theme = SampleDecks.Themes[1] };
+            var slides = OutlineOps.Import("My talk\n\tBy me\nFirst point\n\tOne\n\t\tDeeper\n\tTwo\n# Markdown heading\n- a bullet\n  - nested", p, titleFirst: true);
+            Expect(slides.Count == 3, $"{slides.Count} slides");
+            Expect(slides[0].Layout == SlideLayout.Title, "first slide is a title slide");
+            var body = OutlineOps.Body(slides[1])!;
+            Expect(body.Paragraphs.Count == 3 && body.Paragraphs[1].Level == 1, "levels");
+            Expect(OutlineOps.Body(slides[2])!.Paragraphs.Count == 2, "markdown bullets");
+            var s = SlideFactory.Create(SlideLayout.TitleOnly, p);
+            p.Slides.Add(s);
+            p.Renumber();
+            OutlineOps.SetBody(s, "Added\n\tlater");
+            Expect(OutlineOps.Body(s) != null && OutlineOps.BodyText(s) == "Added\n\tlater", "bullets on a title-only slide");
+        });
+
+        await Check("outline page edits slides", async () =>
+        {
+            window.OpenSample(1);
+            window.GoTo("outline", force: true);
+            await Idle();
+            var view = (OutlineView)window.CurrentPage!;
+            Expect(view.CardCount == window.Doc.Pres.Slides.Count, "a card per slide");
+            int before = window.Doc.Pres.Slides.Count;
+            Expect(view.AddOutline("Extra slide\n\tWith a bullet") == 1, "add outline");
+            Expect(window.Doc.Pres.Slides.Count == before + 1 && window.Doc.Pres.Slides[^1].Title == "Extra slide", "slide added");
+        });
+
+        await Check("templates: built in, save, use, delete", async () =>
+        {
+            var builtIn = Templates.BuiltIn();
+            Expect(builtIn.Count >= 9, "built-in templates");
+            foreach (var t in builtIn)
+            {
+                var p = Templates.NewFrom(t);
+                Expect(p.Slides.Count > 0, $"{t.Name} is empty");
+                SlideImages.Render(p.Slides[0], 320);
+            }
+            window.OpenSample(3);
+            var path = Templates.Save(window.Doc.Pres, "SlideHawk self-test template");
+            try
+            {
+                var mine = Templates.Mine().FirstOrDefault(m => m.Path == path) ?? throw new InvalidOperationException("saved template not listed");
+                window.GoTo("templates", force: true);
+                await Idle();
+                Expect(((TemplatesView)window.CurrentPage!).MineCount >= 1, "My templates");
+                window.NewFromTemplate(mine);
+                await Idle();
+                Expect(window.Doc.FilePath == null && window.Doc.Pres.Slides.Count == SampleDecks.Create()[3].Slides.Count, "new from template");
+                Templates.Delete(mine);
+                Expect(!File.Exists(path), "delete");
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        });
+    }
+
+    private static async Task InkAndZoomTests(MainWindow window)
+    {
+        await Check("slide show: pen, highlighter, eraser, laser, zoom, keep ink", async () =>
+        {
+            window.OpenSample(0);
+            await Idle();
+            var doc = window.Doc;
+            var first = doc.Pres.Slides[0];
+            int before = first.Elements.Count;
+            var show = window.Present(doc)!;
+            await Idle();
+            foreach (var tool in Enum.GetValues<ShowTool>()) { show.SetTool(tool); Expect(show.Tool == tool, $"tool {tool}"); }
+            show.SetTool(ShowTool.Arrow);
+            show.SetPenColor(SlideShowWindow.PenColors[3]);
+            show.AddStroke(new Point(100, 100), new Point(300, 160), new Point(500, 120));
+            show.ZoomAt(new Point(640, 360), 2);
+            Expect(show.IsZoomed, "zoom");
+            show.ResetZoom();
+            Expect(!show.IsZoomed, "unzoom");
+            show.Next();
+            Expect(show.Ink.ContainsKey(first.Id), "ink should stay with its slide");
+            show.Previous();
+            Expect(show.Ink.ContainsKey(first.Id), "ink comes back with the slide");
+            int kept = show.KeepInk();
+            Expect(kept == 1 && first.Elements.Count == before + 1 && first.Elements[^1] is PictureElement { Name: "Ink" }, "ink kept as a picture");
+            show.Close();
+            await Idle();
+            doc.Undo();
+        });
+    }
+
     // ===== Slide show =====
 
     private static async Task ShowTests(MainWindow window)
@@ -501,9 +799,12 @@ public static class SelfTest
                 var show = window.Present(window.Doc) ?? throw new InvalidOperationException("show didn't start");
                 await Idle();
                 Expect(show.Current == visible[0], "didn't start on the first slide");
+                while (show.Current == visible[0] && show.Player?.HasMoreClicks == true) show.Next();
                 show.Next();
                 Expect(show.Current == visible[1], "didn't skip the hidden slide");
-                for (int i = 2; i < visible.Count; i++) { show.Next(); await Idle(); }
+                // Animated slides take extra clicks
+                int guard = 0;
+                while (!(show.Current == visible[^1] && show.Player?.HasMoreClicks != true) && guard++ < 200) { show.Next(); await Idle(); }
                 Expect(show.Current == visible[^1], "didn't reach the last slide");
                 show.Next();
                 Expect(show.AtEnd, "no end screen");

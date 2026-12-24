@@ -125,7 +125,7 @@ jobs:
           make_latest: true
           name: SlideHawk ${{ steps.ver.outputs.version }}
           body: |
-            SlideHawk ${{ steps.ver.outputs.version }} for Windows 10/11 (x64), the presentation app from Bytehawk Studio (a Microsoft PowerPoint replacement). Make and edit slide decks with text, shapes, pictures, icons, tables and charts; open and save .slidehawk and PowerPoint .pptx files; export PDF and pictures; print slides, notes pages and handouts; pick themes, transitions and slide sizes; and present full screen or in Presenter view. Animations, Outline, Templates, recording and review are coming in 0.3 and 0.4. See CHANGELOG.md for what changed.
+            SlideHawk ${{ steps.ver.outputs.version }} for Windows 10/11 (x64), the presentation app from Bytehawk Studio (a Microsoft PowerPoint replacement). Make and edit slide decks with text, shapes, pictures, icons, tables and charts; open and save .slidehawk and PowerPoint .pptx files; export PDF and pictures; print slides, notes pages and handouts; pick themes, transitions and slide sizes; and present full screen or in Presenter view. Animate anything with entrance, emphasis and exit effects, use Morph, add video and sound, write the deck in Outline view, start from templates, and draw, highlight, point and zoom during the show. Recording and review are coming in 0.4. See CHANGELOG.md for what changed.
 
             - **SlideHawk-${{ steps.ver.outputs.version }}-Setup.exe**: installer (Start Menu + optional desktop shortcut, uninstaller). Installs for just you by default, no administrator needed.
             - **SlideHawk-${{ steps.ver.outputs.version }}-win-x64.zip**: portable. Unzip and run `SlideHawk.exe`. No install or .NET needed.
